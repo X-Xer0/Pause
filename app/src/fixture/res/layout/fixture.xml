@@ -1,0 +1,13 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="center"
+    android:id="@+id/clips_viewer_video_container" android:importantForAccessibility="yes">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:id="@+id/clips_caption" android:text="Synthetic clip A" />
+    <Button android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:id="@+id/like_button" android:text="Replay" />
+    <Button android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:id="@+id/comment_button" android:text="Next" />
+    <Button android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:id="@+id/negative" android:text="Ordinary screen" />
+</LinearLayout>

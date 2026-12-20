@@ -1,0 +1,240 @@
+package dev.pause.app.ui
+
+import android.app.TimePickerDialog
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.pause.app.*
+import java.util.Locale
+import kotlin.math.roundToInt
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun Sheet(title: String, dismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    ModalBottomSheet(onDismissRequest = dismiss, containerColor = Panel,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
+            Text(title, style = Title, modifier = Modifier.semantics { heading() })
+            Gap(12)
+            content()
+            Gap(24)
+        }
+    }
+}
+
+@Composable
+fun Stepper(value: Int, unit: String, max: Int, onValue: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        RoundButton(Mark.Minus, "Decrease $unit", value > 0) { onValue(value - 1) }
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(value.toString(), style = Title.copy(fontSize = 50.sp, lineHeight = 60.sp), color = Peach)
+            Text(unit, style = Small, color = Subtle)
+        }
+        RoundButton(Mark.Plus, "Increase $unit", value < max) { onValue(value + 1) }
+    }
+}
+
+@Composable
+fun LimitsScreen(counter: Counter, onSave: (Limits) -> Unit) {
+    var draft by rememberSaveable(counter.limits) { mutableStateOf(counter.limits) }
+    val quietValid = !draft.quiet || draft.start != draft.end
+    Page("Daily limits", "One goal across Reels and Shorts.") {
+        Stepper(draft.goal, "videos per day", 10000) {
+            draft = draft.copy(goal = it)
+        }
+        Slider(value = draft.goal.toFloat(), valueRange = 0f..maxOf(150f, draft.goal.toFloat()), onValueChange = {
+            draft = draft.copy(goal = it.roundToInt())
+        }, modifier = Modifier.semantics { contentDescription = "Daily goal" })
+        Text(when {
+            draft.mode == Mode.Count -> "Daily limit off"
+            draft.goal == 0 -> "On entry to the viewer"
+            draft.goal <= counter.today.total -> "Already reached today"
+            else -> "${draft.goal - counter.today.total} left today"
+        }, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = Small, color = Subtle)
+        Gap(20)
+        Section(Modifier.selectableGroup()) {
+            Mode.entries.forEachIndexed { i, mode ->
+                if (i > 0) HorizontalDivider(color = Hairline)
+                val selected = draft.mode == mode
+                Option(mode.title, mode.detail, Modifier.selectable(selected, role = Role.RadioButton) {
+                    draft = draft.copy(mode = mode)
+                }, listOf(Mark.Week, Mark.Clock, Mark.Pause)[i], selected) {
+                    RadioButton(selected, onClick = null)
+                }
+            }
+        }
+        Gap(16)
+        Section {
+            Toggle("Quiet hours", "Pause during a local time range.", Mark.Moon, draft.quiet) {
+                draft = draft.copy(quiet = it)
+            }
+            if (draft.quiet) {
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TimeField("Start", draft.start) { draft = draft.copy(start = it) }
+                    TimeField("End", draft.end) { draft = draft.copy(end = it) }
+                }
+            }
+        }
+        Gap()
+        Text("Session break · " + if (draft.breakMinutes == 0) "Off" else "${draft.breakMinutes} minutes", style = Strong)
+        Slider(draft.breakMinutes.toFloat(), { draft = draft.copy(breakMinutes = it.roundToInt()) },
+            valueRange = 0f..120f, steps = 23)
+        Text(if (quietValid) "Only native viewers you verify in Settings can be covered. Other viewers get badge reminders."
+            else "Choose different start and end times.", style = Small, color = if (quietValid) Subtle else Coral)
+        Gap()
+        Action("Save limits", enabled = quietValid) { onSave(draft) }
+    }
+}
+
+@Composable
+private fun RowScope.TimeField(label: String, time: Int, change: (Int) -> Unit) {
+    val context = LocalContext.current
+    val formatted = String.format(Locale.ENGLISH, "%02d:%02d", time / 60, time % 60)
+    Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Raised)
+        .clickable(role = Role.Button) {
+            TimePickerDialog(context, { _, hour, minute -> change(hour * 60 + minute) },
+                time / 60, time % 60, true).show()
+        }.padding(12.dp)) {
+        Text(label, style = Small, color = Subtle)
+        Text(formatted, style = Heading, color = Peach)
+    }
+}
+
+@Composable
+fun Option(title: String, description: String, modifier: Modifier = Modifier, icon: Mark,
+           active: Boolean = true, trailing: @Composable () -> Unit = { Symbol(Mark.Right, Subtle) }) {
+    Row(modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        val source = Source.entries.find { it.mark == icon }
+        Symbol(icon, source?.tint ?: if (active) Peach else Subtle)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = Strong)
+            Text(description, style = Small, color = Subtle)
+        }
+        trailing()
+    }
+}
+
+@Composable
+private fun Toggle(title: String, caption: String, mark: Mark, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Option(title, caption, Modifier.toggleable(checked, role = Role.Switch, onValueChange = onChange),
+        mark, checked) { Switch(checked, onCheckedChange = null) }
+}
+
+@Composable
+fun Sources(chosen: Set<Source>, onChange: (Set<Source>) -> Unit) {
+    Section {
+        for (s in Source.entries) {
+            if (s != Source.entries.first()) HorizontalDivider(color = Hairline)
+            Toggle(s.title, s.detail, s.mark, s in chosen) { onChange(if (it) chosen + s else chosen - s) }
+        }
+    }
+    if (chosen.isEmpty()) {
+        Gap(8)
+        Text("Choose at least one source.", style = Small, color = Peach)
+    }
+}
+
+@Composable
+fun Settings(counter: Counter, onChange: (Counter) -> Unit, onTour: () -> Unit, export: () -> Unit, reset: () -> Unit) {
+    var showSources by rememberSaveable { mutableStateOf(false) }
+    var confirmReset by rememberSaveable { mutableStateOf(false) }
+    Page("Settings", "Your data stays on this phone unless you export it.") {
+        Section {
+            Toggle("Counting", if (counter.tracking) "Requires Android Accessibility." else "Paused across all sources.",
+                Mark.Pause, counter.tracking) { if (it && !counter.consent) onTour() else onChange(counter.copy(tracking = it)) }
+            HorizontalDivider(color = Hairline)
+            Option("Sources", "${counter.sources.size} of 3 enabled", Modifier.clickable { showSources = true }, Mark.Feed)
+            HorizontalDivider(color = Hairline)
+            Toggle("Reduce motion", "Skip transitions between clips.", Mark.Settings, counter.reducedMotion) {
+                onChange(counter.copy(reducedMotion = it))
+            }
+        }
+        Gap(24)
+        Text("Counter badge", style = Heading)
+        Gap(12)
+        var badge by remember(counter.badge) { mutableStateOf(counter.badge) }
+        Section {
+            Option("Corner", badge.corner.name.replace(Regex("(?=[A-Z])"), " ").trim(),
+                Modifier.clickable { badge = badge.copy(corner = Corner.entries[(badge.corner.ordinal + 1) % 4]) }, Mark.Sun)
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                Text("Text size · ${badge.size} sp", style = Small)
+                Slider(badge.size.toFloat(), { badge = badge.copy(size = it.roundToInt()) }, valueRange = 12f..24f)
+                Text("Opacity · ${badge.opacity}%", style = Small)
+                Slider(badge.opacity.toFloat(), { badge = badge.copy(opacity = it.roundToInt()) }, valueRange = 40f..100f)
+                if (badge != counter.badge) Action("Save badge") { onChange(counter.copy(badge = badge)) }
+            }
+        }
+        Gap(24)
+        Text("Viewer checks", style = Heading)
+        Gap(8)
+        Text("Only enable interruptions after checking counts and ordinary screens on your phone. Recheck after updates. Chrome and mixed feeds stay reminder-only.", style = Small, color = Subtle)
+        Gap(12)
+        Section {
+            Option("Check access", "Open setup and test each source.", Modifier.clickable(onClick = onTour), Mark.Play)
+            for (source in counter.sources - Source.Chrome) {
+                val verified = source in counter.approved
+                if (verified || counter.today.count(source) > (if (source == Source.Instagram) counter.today.inline else 0)) {
+                    Toggle(source.title, "I verified this viewer. Allow interruptions.", source.mark, verified) {
+                        onChange(counter.copy(approved = if (it) counter.approved + source else counter.approved - source))
+                    }
+                } else Option(source.title, "Try a full-screen clip today to unlock verification.", icon = source.mark) {}
+            }
+        }
+        Gap(24)
+        Text("Privacy", style = Heading)
+        Gap(12)
+        Section {
+            Option("Export CSV", "Save daily summaries to a location you choose.", Modifier.clickable(onClick = export), Mark.Week)
+            Option("Erase all data", "Clear counts, settings and consent.", Modifier.clickable { confirmReset = true }, Mark.Replay)
+        }
+        Gap(24)
+        PrivacyNote()
+    }
+    if (showSources) {
+        var chosen by rememberSaveable { mutableStateOf(counter.sources) }
+        Sheet("Sources", { showSources = false }) {
+            PrivacyNote()
+            Gap()
+            Sources(chosen) { chosen = it }
+            Gap()
+            Action("Save sources", enabled = chosen.isNotEmpty()) {
+                onChange(counter.copy(sources = chosen))
+                showSources = false
+            }
+        }
+    }
+    if (confirmReset) Sheet("Erase all data?", { confirmReset = false }) {
+        Text("This permanently deletes local history and settings. Exported files are separate. Disable Pause in Accessibility to revoke system access.", color = Subtle, style = Body)
+        Gap(24)
+        Action("Erase everything") { confirmReset = false; reset() }
+        Gap(8)
+        Action("Cancel", primary = false) { confirmReset = false }
+    }
+}
+
+@Composable
+fun PrivacyNote() {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Symbol(Mark.Shield, Mint, 20)
+        Text("About screen access", style = Strong)
+    }
+    Gap(8)
+    Text("Android Accessibility can expose sensitive text and controls, including other sites in Chrome. Pause checks selected apps for player controls and temporary clip markers. Chrome access is browser-wide. Only daily summaries and preferences are saved. No internet access. You can disable Pause in Android Accessibility anytime.",
+        style = Small, color = Subtle)
+}

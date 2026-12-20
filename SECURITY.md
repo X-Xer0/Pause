@@ -1,0 +1,11 @@
+# Security and privacy boundaries
+
+Pause assumes a personal, unlocked Android profile with a trusted OS. Other apps and web pages are untrusted. Accessibility labels, bounds and IDs are heuristic inputs. They can be absent or misleading. Package names do not attest the publisher. Use trusted builds of the selected apps. Pause is a wellbeing reminder and cannot enforce parental controls or resist a device owner.
+
+- Only the launcher accepts ordinary external starts. No inbound commands, deep-link actions, network permission, analytics, screenshots, gesture injection or general overlay permission.
+- Android binds the service through [BIND_ACCESSIBILITY_SERVICE](https://developer.android.com/reference/android/accessibilityservice/AccessibilityService). The app also checks local consent, selected packages, foreground state and lock state. Chrome support is optional. It requires an exact supported Instagram host and a direct Reel path from the visible browser toolbar. Incognito indicators are best effort. Leave Chrome off if browser exposure is unacceptable.
+- A non-touchable badge and optional native interruption use [accessibility overlays](https://developer.android.com/reference/android/view/WindowManager.LayoutParams#TYPE_ACCESSIBILITY_OVERLAY). A fresh read is required before a user-requested Back action. Android may change focus between the check and the action. An expiry removes stale overlays. The service cannot stop playback.
+- Private records rely on Android app isolation and device storage protection. Android [automatic backup](https://developer.android.com/identity/data/autobackup) is disabled and extraction rules exclude local data. A compromised OS, privileged software or a person using an unlocked device could still see counters. Erase performs logical deletion. Personal exports remain under the document provider's control.
+- Approximate viewing time is written periodically and on exit. A sudden process death can lose pending changes. Service downtime, hidden controls and aggressive battery management can decrease coverage.
+
+Report security concerns privately to the maintainer. Do not post credentials, private recordings, browsing history or raw accessibility dumps in issues.

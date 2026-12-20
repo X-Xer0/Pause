@@ -1,0 +1,144 @@
+package dev.pause.app.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import dev.pause.app.*
+import dev.pause.app.data.Dashboard
+import dev.pause.app.service.packageId
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import android.widget.Toast
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.delay
+
+@Composable
+fun Tour(state: Dashboard, exit: () -> Unit, consent: (Set<Source>) -> Unit) {
+    val context = LocalContext.current
+    val counter = state.counter
+    fun launch(intent: Intent) {
+        runCatching { context.startActivity(intent) }.onFailure {
+            Toast.makeText(context, "Could not open this app. Try opening it manually.", Toast.LENGTH_LONG).show()
+        }
+    }
+    var step by rememberSaveable { mutableIntStateOf(if (counter.setup) 2 else 1) }
+    var chosen by rememberSaveable { mutableStateOf(counter.sources) }
+    val back = { if (step == 1) exit() else step -= 1 }
+    BackHandler { back() }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val available = maxHeight
+        key(step) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = available)
+                .padding(horizontal = 22.dp, vertical = 16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    repeat(3) { index ->
+                        Box(Modifier.weight(1f).height(4.dp).background(if (index < step) Peach else Raised, CircleShape))
+                    }
+                    Text("$step of 3", color = Subtle, style = Small)
+                }
+                Gap(24)
+                when (step) {
+                    1 -> {
+                        Text("See how far you scroll.", style = Title)
+                        Gap(8)
+                        Text("One count across Reels and Shorts. Replays leave it unchanged.", style = Body, color = Subtle)
+                        Gap(16)
+                        Example(counter.reducedMotion, Modifier.fillMaxWidth().height((available - 400.dp).coerceIn(245.dp, 448.dp)))
+                    }
+                    2 -> {
+                        Text("Where do you scroll?", style = Title)
+                        Gap(8)
+                        Text("Choose which apps to include.", style = Body, color = Subtle)
+                        Gap(24)
+                        Sources(chosen) { chosen = it }
+                        Gap(24)
+                        PrivacyNote()
+                    }
+                    3 -> {
+                        Text("Check the counter", style = Title)
+                        Gap(8)
+                        Text("Status · ${state.status}. Open a short video, wait a second, then return here. Look for a change in today’s detected counts.", style = Body, color = Subtle)
+                        Gap(20)
+                        Section {
+                            for (source in chosen) {
+                                val count = counter.today.count(source)
+                                Option(source.title, when {
+                                    !state.active -> "No connection · tap to open"
+                                    state.uncertain == source -> "Uncertain · $count detected today"
+                                    count == 0 -> "Needs testing · tap to open"
+                                    else -> "$count detected today · tap to test"
+                                }, Modifier.clickable {
+                                    val url = if (source == Source.YouTube) "https://www.youtube.com/shorts/" else "https://www.instagram.com/reels/"
+                                    launch(Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(source.packageId))
+                                }, icon = source.mark)
+                            }
+                        }
+                        Gap(20)
+                        Text("Chrome is experimental. Open a direct Reel link with the address visible. A missing marker can prevent a count.", style = Small, color = Subtle)
+                        Gap(12)
+                        Link("Android Accessibility settings") { launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                    }
+                }
+                Gap(16)
+                Spacer(Modifier.weight(1f))
+                Action(when (step) {
+                    1 -> "Choose sources"
+                    2 -> if (state.connected) "Agree and start counting" else "Agree and open Accessibility"
+                    else -> "View today"
+                }, enabled = step == 1 || chosen.isNotEmpty(), icon = Mark.Arrow) {
+                    when (step) {
+                        1 -> step++
+                        2 -> {
+                            consent(chosen)
+                            step++
+                            if (!state.connected) launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                        }
+                        else -> exit()
+                    }
+                }
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Link(if (step == 3 || counter.consent) "Close setup" else "Continue without access", onClick = exit)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Example(reducedMotion: Boolean, modifier: Modifier) {
+    var clip by rememberSaveable { mutableIntStateOf(0) }
+    var total by rememberSaveable { mutableIntStateOf(1) }
+    var replay by rememberSaveable { mutableIntStateOf(0) }
+    var pending by rememberSaveable { mutableStateOf(false) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(clip, pending, lifecycle) {
+        if (pending) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            delay(if (reducedMotion) 1000 else 1250)
+            total++
+            pending = false
+        }
+    }
+    val next = { replay = 0; clip++; pending = true }
+    SampleClip(modifier, clip, replay, total, reducedMotion, next)
+    Hint(when {
+        pending -> "Waiting for one second on this clip…"
+        replay != 0 -> "Replay · Count unchanged."
+        total > 1 -> "One new visit counted."
+        else -> "Example clips only"
+    })
+    ClipActions({ replay++ }, next)
+}
