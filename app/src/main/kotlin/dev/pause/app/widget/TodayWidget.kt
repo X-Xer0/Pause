@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.widget.RemoteViews
 import android.widget.Toast
 import dev.pause.app.MainActivity
@@ -41,8 +42,8 @@ class TodayWidget : AppWidgetProvider() {
         private fun component(context: Context) = ComponentName(context, TodayWidget::class.java)
 
         fun pin(context: Context) {
-            val manager = AppWidgetManager.getInstance(context)
-            val requested = runCatching {
+            val requested = Build.VERSION.SDK_INT >= 26 && runCatching {
+                val manager = AppWidgetManager.getInstance(context)
                 manager.isRequestPinAppWidgetSupported &&
                     manager.requestPinAppWidget(component(context), null, null)
             }.getOrDefault(false)
@@ -60,19 +61,21 @@ class TodayWidget : AppWidgetProvider() {
         }
 
         private fun render(context: Context, store: PauseStore) {
-            val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(component(context))
+            // Widget support is optional. A missing or restricted launcher must not stop counting.
+            val manager = runCatching { AppWidgetManager.getInstance(context) }.getOrNull() ?: return
+            val ids = runCatching { manager.getAppWidgetIds(component(context)) }.getOrNull() ?: return
             if (ids.isEmpty()) return
             val state = store.state.value
             val total = if (state.ready && !state.failed) state.counter.today.total.toString() else "–"
             val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            val open = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+            val flags = if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0
+            val open = PendingIntent.getActivity(context, 0, intent, flags)
             val views = RemoteViews(context.packageName, R.layout.widget_today).apply {
                 setTextViewText(R.id.widget_count, total)
                 setContentDescription(R.id.widget_root, context.getString(R.string.widget_readout, total))
                 setOnClickPendingIntent(R.id.widget_root, open)
             }
-            manager.updateAppWidget(ids, views)
+            runCatching { manager.updateAppWidget(ids, views) }
         }
     }
 }

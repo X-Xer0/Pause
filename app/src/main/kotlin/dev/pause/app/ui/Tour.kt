@@ -20,9 +20,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import dev.pause.app.*
 import dev.pause.app.data.Dashboard
 import dev.pause.app.service.packageId
+import dev.pause.app.service.supportsOverlays
 import android.content.Intent
 import android.net.Uri
-import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.LocalContext
@@ -39,6 +39,7 @@ fun Tour(state: Dashboard, exit: () -> Unit, consent: (Set<Source>) -> Unit) {
     }
     var step by rememberSaveable { mutableIntStateOf(if (counter.setup) 2 else 1) }
     var chosen by rememberSaveable { mutableStateOf(counter.sources) }
+    var help by rememberSaveable { mutableStateOf(false) }
     val back = { if (step == 1) exit() else step -= 1 }
     BackHandler { back() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -97,7 +98,9 @@ fun Tour(state: Dashboard, exit: () -> Unit, consent: (Set<Source>) -> Unit) {
                         Gap(20)
                         if (Source.Chrome in chosen) Text("In Chrome, keep the address bar visible on a Reel or Short. Pause needs a clip link and player controls.", style = Small, color = Subtle)
                         Gap(12)
-                        Link("Android Accessibility settings") { launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                        if (!supportsOverlays) Text("On Android 5.0, check Today for your count. Live badges and breaks need Android 5.1 or later.", style = Small, color = Subtle)
+                        Link("Android Accessibility settings") { context.openAccessibility() }
+                        Link("Counting help") { help = true }
                     }
                 }
                 Gap(16)
@@ -112,7 +115,7 @@ fun Tour(state: Dashboard, exit: () -> Unit, consent: (Set<Source>) -> Unit) {
                         2 -> {
                             consent(chosen)
                             step++
-                            if (!state.connected) launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                            if (!state.connected) context.openAccessibility()
                         }
                         else -> exit()
                     }
@@ -123,6 +126,7 @@ fun Tour(state: Dashboard, exit: () -> Unit, consent: (Set<Source>) -> Unit) {
             }
         }
     }
+    if (help) CountingHelp { help = false }
 }
 
 @Composable
@@ -134,13 +138,13 @@ private fun Example(reducedMotion: Boolean, modifier: Modifier) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(clip, pending, lifecycle) {
         if (pending) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            delay(if (reducedMotion) 1000 else 1250)
+            delay(DWELL_MS + if (reducedMotion) 0 else 250)
             total++
             pending = false
         }
     }
     val next = { replay = 0; clip++; pending = true }
-    SampleClip(modifier, clip, replay, total, reducedMotion, next)
+    SampleClip(modifier, clip, replay, total, reducedMotion, next, pending)
     Hint(when {
         pending -> "Counting after one second…"
         replay != 0 -> "Replays don’t add a visit."

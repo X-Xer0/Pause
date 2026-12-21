@@ -12,18 +12,19 @@
         android:layout_marginEnd="46dp"
         android:orientation="vertical"
         android:gravity="center_vertical"
-        android:paddingVertical="3dp">
+        android:paddingTop="3dp"
+        android:paddingBottom="3dp">
         <TextView
+            style="@style/WidgetLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxLines="1"
             android:includeFontPadding="false"
-            android:fontFamily="@font/manrope"
             android:textColor="#FFBF90"
-            android:fontVariationSettings="'wght' 720"
             android:textSize="12sp"
             android:text="@string/widget_today" />
         <TextView
+            style="@style/WidgetCount"
             android:id="@+id/widget_count"
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -31,12 +32,6 @@
             android:maxLines="1"
             android:gravity="start|center_vertical"
             android:includeFontPadding="false"
-            android:fontFamily="@font/manrope"
-            android:fontVariationSettings="'wght' 720"
-            android:autoSizeTextType="uniform"
-            android:autoSizeMinTextSize="10sp"
-            android:autoSizeMaxTextSize="38sp"
-            android:autoSizeStepGranularity="1sp"
             android:textColor="#FFF7EC"
             android:text="@string/widget_empty" />
     </LinearLayout>

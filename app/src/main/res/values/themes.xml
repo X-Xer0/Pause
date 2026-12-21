@@ -1,7 +1,13 @@
 <resources>
-    <style name="Theme.Pause" parent="android:Theme.Material.NoActionBar">
+    <style name="Base.Pause" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">#10111B</item>
-        <item name="android:fontFamily">@font/manrope</item>
         <item name="android:colorAccent">#FFBD83</item>
+    </style>
+    <style name="Theme.Pause" parent="Base.Pause" />
+    <style name="WidgetLabel">
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="WidgetCount" parent="WidgetLabel">
+        <item name="android:textSize">20sp</item>
     </style>
 </resources>

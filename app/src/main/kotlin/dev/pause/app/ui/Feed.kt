@@ -70,7 +70,7 @@ fun Feed(demo: Counter, onChange: ((Counter) -> Counter) -> Unit, leave: () -> U
     LaunchedEffect(lifecycle, clip, pending, visible) {
         if (!pending || !visible) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            delay(if (demo.reducedMotion) 1000 else 1250)
+            delay(DWELL_MS + if (demo.reducedMotion) 0 else 250)
             now = SystemClock.elapsedRealtime()
             time = minute()
             onChange { current ->
@@ -120,7 +120,7 @@ fun Feed(demo: Counter, onChange: ((Counter) -> Counter) -> Unit, leave: () -> U
                     }
                 } else {
                     SampleClip(Modifier.matchParentSize(), clip, replay, demo.today.total.takeIf { demo.active(viewer) },
-                        demo.reducedMotion, next)
+                        demo.reducedMotion, next, pending)
                 }
             }
             Hint(hint)
@@ -155,7 +155,8 @@ fun Feed(demo: Counter, onChange: ((Counter) -> Counter) -> Unit, leave: () -> U
 }
 
 @Composable
-fun SampleClip(modifier: Modifier, clip: Int, replay: Int, total: Int?, reducedMotion: Boolean, next: () -> Unit) {
+fun SampleClip(modifier: Modifier, clip: Int, replay: Int, total: Int?, reducedMotion: Boolean, next: () -> Unit,
+               pending: Boolean) {
     val advance by rememberUpdatedState(next)
     Box(modifier.clip(RoundedCornerShape(26.dp)).pointerInput(Unit) {
         var distance = 0f
@@ -173,7 +174,7 @@ fun SampleClip(modifier: Modifier, clip: Int, replay: Int, total: Int?, reducedM
             }, label = "Example video") { frame -> Landscape(Modifier.fillMaxSize(), frame.first) }
         }
         if (total != null) {
-            CounterBadge(total, Badge(), Modifier.padding(16.dp))
+            CounterBadge(total, Badge(), Modifier.padding(16.dp), pending)
         }
         Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
@@ -185,15 +186,16 @@ fun SampleClip(modifier: Modifier, clip: Int, replay: Int, total: Int?, reducedM
 }
 
 @Composable
-fun CounterBadge(total: Int, badge: Badge, modifier: Modifier = Modifier) {
+fun CounterBadge(total: Int, badge: Badge, modifier: Modifier = Modifier, pending: Boolean = false) {
     Row(modifier.alpha(badge.opacity / 100f).clip(CircleShape).background(Night)
         .border(1.dp, Hairline, CircleShape).padding(horizontal = 11.dp, vertical = 6.dp)
         .clearAndSetSemantics {
             liveRegion = LiveRegionMode.Polite
-            contentDescription = "${total.visits()} today"
+            contentDescription = "${total.visits()} today" + if (pending) ", one pending" else ""
         }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         SunLogo(badge.size + 4)
         RollingNumber(total, Strong.copy(fontSize = badge.size.sp, lineHeight = (badge.size + 4).sp))
+        if (pending) Text("+1…", style = Label, color = Peach)
     }
 }
 

@@ -2,6 +2,7 @@
 
 package dev.pause.app.ui
 
+import android.os.Build
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -68,7 +69,7 @@ fun RollingNumber(value: Int, style: TextStyle, color: Color = Cream) {
     }, label = "Visit count") { Text(it.toString(), style = style, color = color) }
 }
 
-private val Manrope = FontFamily(
+private val Manrope = if (Build.VERSION.SDK_INT < 26) FontFamily.SansSerif else FontFamily(
     Font(R.font.manrope, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
     Font(R.font.manrope, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(720))),
 )

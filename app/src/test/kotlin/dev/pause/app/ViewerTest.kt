@@ -4,6 +4,34 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ViewerTest {
+    @Test fun aNonClickableAdLabelNeverCountsAndTheNextNativeClipCountsOnce() {
+        for (source in listOf(Source.Instagram, Source.YouTube)) {
+            fun frame(caption: String, ad: Boolean = false) = Player(source).apply {
+                see(if (source == Source.Instagram) "clips_viewer_video_container" else "reel_player_page_container",
+                    dominant = true, tall = true)
+                see("like_button")
+                see("comment_button")
+                see(if (source == Source.Instagram) "clips_caption" else "reel_title", text = caption)
+                if (ad) see(type = "android.widget.TextView", text = "Sponsored")
+            }.result(null)
+
+            val dwell = Dwell()
+            var count = 0
+            fun watch(at: Long, item: Observation?) {
+                for (time in listOf(at, at + 1000, at + 1500)) if (dwell.sample(item, time)) count++
+            }
+            watch(0, frame("First"))
+            watch(2000, frame("Second"))
+            assertEquals(2, count)
+            watch(4000, frame("Buy now", ad = true))
+            assertEquals("Ad in $source", 2, count)
+            watch(6000, frame("Third"))
+            assertEquals("First clip after ad in $source", 3, count)
+            watch(8000, frame("Third"))
+            assertEquals("Replay in $source", 3, count)
+        }
+    }
+
     @Test fun youtubeShortLinksAreScopedToExactHostsAndSeparatedFromReelKeys() {
         assertEquals("shorts/abc123", reelPath("m.youtube.com/shorts/abc123?feature=share"))
         assertEquals("shorts/abc123", reelPath("https://www.youtube.com/shorts/abc123/"))

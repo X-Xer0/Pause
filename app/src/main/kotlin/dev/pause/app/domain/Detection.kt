@@ -5,29 +5,65 @@ import java.net.URI
 /** An item key is an ephemeral fingerprint, never a resource ID or a stored identifier. */
 data class Observation(val viewer: Viewer, val key: Long?)
 
+internal const val DWELL_MS = 1000L
+private val retryDelays = longArrayOf(80, 160, 320, 500)
+
 class Dwell {
     private var source: Source? = null
     private var candidate: Long? = null
     private var counted: Long? = null
     private var since = 0L
+    private var gapSince: Long? = null
+    private var misses = 0
+    val pending get() = candidate != null && candidate != counted
+    var nextCheckAt: Long? = null
+        private set
 
     fun reset() {
         source = null
         counted = null
         candidate = null
+        nextCheckAt = null
+        gapSince = null
+        misses = 0
+    }
+
+    // Keep the last counted key across an interruption. Never credit time spent in the gap.
+    fun gap(now: Long, ad: Boolean) {
+        candidate = null
+        val start = gapSince ?: now.also { gapSince = it }
+        if (ad) misses = 0
+        nextCheckAt = when {
+            source == null || now - start >= 60_000 -> null
+            ad -> now + 180
+            misses < retryDelays.size -> now + retryDelays[misses++]
+            else -> null
+        }
     }
 
     fun sample(item: Observation?, now: Long, covered: Boolean = false): Boolean {
-        if (item != null && item.viewer.source != source) {
+        if (item == null) {
+            gap(now, ad = false)
+            return false
+        }
+        if (item.viewer.source != source) {
             reset()
             source = item.viewer.source
         }
-        val key = item?.key?.takeIf { item.viewer.verified && !covered }
+        gapSince = null
+        misses = 0
+        val key = item.key?.takeIf { item.viewer.verified && !covered }
         if (candidate != key || now < since) {
             candidate = key
             since = now
         }
-        if (key == null || key == counted || now - since < 1000) return false
+        // A timeout only requests another fresh observation. It cannot count a clip by itself.
+        nextCheckAt = now + 500
+        if (!pending) return false
+        if (now - since < DWELL_MS) {
+            nextCheckAt = minOf(now + 500, since + DWELL_MS)
+            return false
+        }
         counted = key
         return true
     }

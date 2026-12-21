@@ -8,6 +8,19 @@ Start in count-only mode. Record the phone model, Android version, app versions,
 4. Use a shared limit of three with two native Reels and one Short. Check the badge first. After validating native viewers, test a pause, one Back action, re-entry, stopping, two minutes of grace, a zero goal, quiet hours across midnight and a session break. Ensure mixed feeds and Chrome stay usable.
 5. Test lock, unlock, app switching, rotation, split screen, reboot, battery saver, process death and midnight. Verify Today, undo, weekly gaps, CSV and erase. Compare battery use with counting on and off over a normal day.
 
+## Android compatibility checks
+
+Use the same APK across the matrix. Record Android version, manufacturer, brand, launcher, display size, navigation mode and result. Check a 32-bit phone, a 64-bit phone, a small screen and a recent device with gesture navigation. Include a stock Android device and phones with customized battery settings. A pass on an emulator does not validate a manufacturer’s software.
+
+| Android API | Checks |
+| --- | --- |
+| 21 | Launch from the legacy icon. Check manual counts, date formatting, Week and goal progress. Run the synthetic test below and check Today for the count. Expect no live overlay or interruption controls. |
+| 22–25 | Check the badge, verified interruption and widget picker. Verify a second application window suppresses a covering break. |
+| 26–29 | Test both widget pinning and a launcher without pinning. Verify picture-in-picture, rotation and split screen. |
+| 30 and newer | Check cutouts, gesture navigation, picture-in-picture and the synthetic player. Upgrade a matching-signature v0.4.0 install and verify saved history, sources and consent. |
+
+After opting in, open **Counting help** from setup and Settings. Check the Accessibility and app info links, including the fallback when the phone has no matching activity. Check that the hints match the phone family. Test with battery saver enabled and after a reboot. If the device rejects an overlay, verify that the settled count continues in Today. Without a document picker, Export CSV should show a message and leave history untouched.
+
 ## Synthetic Android smoke test
 
 Build with `./gradlew -PpauseFixture=true :app:assembleDebug` on a disposable emulator. This debug variant maps the Instagram adapter to its own package. Install it, select Instagram and enable the debug service through Android settings. Run the command below.
@@ -16,7 +29,10 @@ Build with `./gradlew -PpauseFixture=true :app:assembleDebug` on a disposable em
 adb shell am start -n dev.pause.app.debug/dev.pause.app.FixtureActivity
 ```
 
-A synthetic player should add one visit after settling. Replay must leave the count unchanged. Next should add one. Ordinary screen should remove the badge. Check the same sequence with an approved native pause and exercise the exit controls. The fixture is excluded from release builds. Synthetic checks cannot validate actual third-party UI selectors.
+1. Start with zero detections. A synthetic player should add one visit after settling. **Replay** must leave the count unchanged. **Next** should show a pending **+1…** and then advance to two. Rapid taps should count only the final clip that stays for a full second.
+2. Tap **Ad then next**. The badge should disappear during the promotion. The first clip after it should show **+1…** and advance from two to three without another tap. Replay should keep three. Repeat with consecutive ads and interrupt a pending clip with an ad. **Ordinary screen** should remove the badge.
+3. To measure response on a clean fixture, run `adb logcat -s PauseFixture:D`. For each `next`, compare its elapsed milliseconds against the first `pending=true` render and the first confirmed count. The timestamps measure the fixture change through the service's badge update, excluding display refresh. Android 5.0 has no live badge.
+4. Check the same sequence with an approved native pause and exercise the exit controls. The fixture is excluded from normal builds. Repeat the ad sequence in both real apps. Synthetic checks cannot validate third-party UI selectors.
 
 ## Widget and recap smoke test
 

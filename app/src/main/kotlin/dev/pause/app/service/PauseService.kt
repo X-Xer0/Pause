@@ -23,6 +23,7 @@ class PauseService : AccessibilityService() {
     private var sources = emptySet<Source>()
     private var visible: Reading? = null
     private var shown = Cue.None
+    private var coverDenied = false
     private var lastTick = 0L
     private var lastFlush = 0L
     private var sessionMs = 0L
@@ -60,21 +61,26 @@ class PauseService : AccessibilityService() {
                 }
         }
         scope.launch {
-            // Coalesce bursts and keep one reader in flight. Idle screens do not poll.
+            // Read the first event immediately. Conflate bursts without delaying a due check.
+            var lastScan = 0L
             while (isActive) {
-                if (visible == null) requests.receive()
-                else withTimeoutOrNull(420) { requests.receive() }
-                delay(120)
+                val deadline = dwell.nextCheckAt?.takeUnless { busy || sources.isEmpty() }
+                if (deadline == null) requests.receive()
+                else withTimeoutOrNull(deadline - SystemClock.elapsedRealtime()) { requests.receive() }
+                val earliest = minOf(lastScan + 96, deadline ?: Long.MAX_VALUE)
+                delay(earliest - SystemClock.elapsedRealtime())
                 requests.tryReceive()
-                if (sources.isEmpty() || busy || !reader.unlocked()) continue
+                if (sources.isEmpty() || busy) continue
+                if (!reader.unlocked()) { clear(); continue }
                 val version = epoch
+                lastScan = SystemClock.elapsedRealtime()
                 val reading = read()
                 if (epoch == version && !busy && reader.unlocked()) accept(reading)
             }
         }
     }
 
-    private suspend fun read(): Reading? {
+    private suspend fun read(): Frame? {
         val selected = sources
         return withContext(Dispatchers.IO) {
             try { reader.read(selected) } catch (_: RuntimeException) { null }
@@ -100,23 +106,29 @@ class PauseService : AccessibilityService() {
         store.flush()
         visible = null
         shown = Cue.None
+        coverDenied = false
         lastTick = 0L
         sessionMs = 0L
         nextBreak = 0L
-        dwell.sample(null, 0)
         if (reset) {
             dwell.reset()
             lastWindow = -1
         }
     }
 
-    private fun accept(reading: Reading?) {
-        if (BuildConfig.FIXTURE) android.util.Log.d("PauseFixture",
-            "surface=${reading?.item?.viewer} identifiable=${reading?.item?.key != null}")
-        if (reading == null || !store.state.value.active) {
-            // Preserve only the last key across a sheet within the same app window.
-            clear(reset = lastWindow < 0 || rootWindowChanged())
-            if (lastWindow >= 0) sheetGuard = scope.launch {
+    private fun accept(reading: Frame?) {
+        if (!store.state.value.active) { clear(); return }
+        if (reading !is Reading) {
+            val ad = reading is Advertisement
+            if (BuildConfig.FIXTURE) android.util.Log.d("PauseFixture", "gap ad=$ad")
+            if (lastWindow < 0 || (reading is Advertisement && reading.window != lastWindow) || rootWindowChanged()) {
+                clear()
+                return
+            }
+            clear(reset = false)
+            // An ad can disappear without another event. Rescan only in this verified window.
+            dwell.gap(SystemClock.elapsedRealtime(), ad)
+            if (dwell.nextCheckAt == null) sheetGuard = scope.launch {
                 // Exit events may be absent with package filtering. Check only window identity.
                 repeat(20) {
                     delay(500)
@@ -158,7 +170,8 @@ class PauseService : AccessibilityService() {
         val interval = c.limits.breakMinutes * 60_000L
         if (nextBreak == 0L) nextBreak = interval
         val due = interval > 0 && sessionMs >= nextBreak
-        val prior = c.liveCue(item, now, minute, due, reading.canCover)
+        val canCover = supportsOverlays && reading.canCover && !coverDenied
+        val prior = c.liveCue(item, now, minute, due, canCover)
         if (dwell.sample(item, now, prior.coversViewer)) {
             store.update {
                 val day = it.today
@@ -167,11 +180,16 @@ class PauseService : AccessibilityService() {
             }
         }
         val current = store.state.value.counter
-        shown = current.liveCue(item, now, minute, due, reading.canCover)
+        shown = current.liveCue(item, now, minute, due, canCover)
+        if (!overlay.render(current, shown, item.key == null, dwell.pending) && shown.coversViewer) {
+            // An invisible interruption must never suspend dwell or viewing time.
+            coverDenied = true
+            shown = Cue.Inline
+            overlay.render(current, shown, false)
+        }
         visible = reading
         if (BuildConfig.FIXTURE) android.util.Log.d("PauseFixture",
-            "count=${current.today.detected} cue=$shown")
-        overlay.render(current, shown, item.key == null)
+            "count=${current.today.detected} pending=${dwell.pending} cue=$shown at=${SystemClock.elapsedRealtime()}")
         // A slow or unresponsive accessibility provider must not strand a covering window.
         expiry?.cancel()
         expiry = scope.launch { delay(1400); clear(); request() }
@@ -206,7 +224,7 @@ class PauseService : AccessibilityService() {
                     Choice.Leave -> {
                         val fresh = read()
                         if (version != epoch || !reader.unlocked() || !store.state.value.active || fresh != expected) return@launch
-                        val sent = performGlobalAction(GLOBAL_ACTION_BACK)
+                        val sent = runCatching { performGlobalAction(GLOBAL_ACTION_BACK) }.getOrDefault(false)
                         if (!sent) {
                             Toast.makeText(this@PauseService, "Use Android Back to leave the viewer.", Toast.LENGTH_LONG).show()
                         }

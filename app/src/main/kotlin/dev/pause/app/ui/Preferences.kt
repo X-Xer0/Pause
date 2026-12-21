@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.pause.app.*
+import dev.pause.app.service.supportsOverlays
 import dev.pause.app.widget.TodayWidget
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -76,6 +77,17 @@ fun LimitsScreen(counter: Counter, onSave: (Limits) -> Unit) {
             }
         }
         Gap(20)
+        if (!supportsOverlays) {
+            Section {
+                Toggle("Show goal on Today", "Live badges and breaks need Android 5.1 or later.",
+                    Mark.Target, draft.mode != Mode.Count) {
+                    draft = draft.copy(mode = if (it) Mode.Remind else Mode.Count)
+                }
+            }
+            Gap()
+            Action("Save limits", icon = Mark.Check) { onSave(draft) }
+            return@Page
+        }
         Text("When you reach your limit", style = Heading)
         Gap(12)
         Section(Modifier.selectableGroup()) {
@@ -190,6 +202,7 @@ private val Corner.alignment get() = when (this) {
 fun Settings(counter: Counter, onChange: (Counter) -> Unit, onTour: () -> Unit, export: () -> Unit, reset: () -> Unit) {
     var showSources by rememberSaveable { mutableStateOf(false) }
     var confirmReset by rememberSaveable { mutableStateOf(false) }
+    var help by rememberSaveable { mutableStateOf(false) }
     Page("Settings", "Your data stays on this phone unless you export it.") {
         Section {
             Toggle("Counting", if (counter.tracking) "Requires Android Accessibility." else "Paused across all sources.",
@@ -205,53 +218,24 @@ fun Settings(counter: Counter, onChange: (Counter) -> Unit, onTour: () -> Unit, 
                 onChange(counter.copy(reducedMotion = it))
             }
         }
-        Gap(24)
-        Text("Counter badge", style = Heading)
-        Gap(12)
-        var badge by rememberSaveable(counter.badge) { mutableStateOf(counter.badge) }
-        Section {
-            Box(Modifier.fillMaxWidth().height(144.dp).padding(12.dp).clip(RoundedCornerShape(16.dp))) {
-                Landscape(Modifier.matchParentSize(), 1)
-                val alignment = badge.corner.alignment
-                CounterBadge(counter.today.total, badge, Modifier.align(alignment).padding(8.dp))
-            }
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                Text("Badge position", style = Strong)
-                Gap(8)
-                Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Corner.entries.forEach { corner ->
-                        val chosen = badge.corner == corner
-                        Box(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(12.dp))
-                            .background(if (chosen) Peach.copy(.14f) else Raised)
-                            .selectable(chosen, role = Role.RadioButton) { badge = badge.copy(corner = corner) }
-                            .semantics { contentDescription = corner.name.replace(Regex("(?=[A-Z])"), " ").trim() },
-                            contentAlignment = Alignment.Center) {
-                            val ink = if (chosen) Peach else Subtle
-                            Box(Modifier.size(26.dp, 20.dp).border(1.6.dp, ink, RoundedCornerShape(5.dp)).padding(4.dp)) {
-                                Spacer(Modifier.align(corner.alignment).size(8.dp, 4.dp).background(ink, CircleShape))
-                            }
-                        }
-                    }
-                }
-                Gap(18)
-                Text("Text size · ${badge.size} sp", style = Label)
-                Slider(badge.size.toFloat(), { badge = badge.copy(size = it.roundToInt()) }, valueRange = 12f..24f,
-                    modifier = Modifier.semantics { contentDescription = "Badge text size" })
-                Text("Opacity · ${badge.opacity}%", style = Label)
-                Slider(badge.opacity.toFloat(), { badge = badge.copy(opacity = it.roundToInt()) }, valueRange = 40f..100f,
-                    modifier = Modifier.semantics { contentDescription = "Badge opacity" })
-                if (badge != counter.badge) Action("Save badge") { onChange(counter.copy(badge = badge)) }
-                Gap(12)
-            }
+        if (supportsOverlays) {
+            Gap(24)
+            Text("Counter badge", style = Heading)
+            Gap(12)
+            BadgeSettings(counter, onChange)
         }
         Gap(24)
         Text("Viewer checks", style = Heading)
         Gap(8)
-        Text("Only enable interruptions after checking counts and ordinary screens on your phone. Recheck after updates. Chrome and mixed feeds stay reminder-only.", style = Small, color = Subtle)
+        Text(if (supportsOverlays) "Only enable interruptions after checking counts and ordinary screens on your phone. Recheck after updates. Chrome and mixed feeds stay reminder-only."
+            else "On Android 5.0, check Today for your count. Live badges and breaks need Android 5.1 or later.", style = Small, color = Subtle)
         Gap(12)
         Section {
             Option("Check access", "Open setup and test each source.", Modifier.clickable(onClick = onTour), Mark.Play)
-            for (source in counter.sources - Source.Chrome) {
+            if (counter.consent) {
+                Option("Counting help", "Review Accessibility and background settings.", Modifier.clickable { help = true }, Mark.Settings)
+            }
+            if (supportsOverlays) for (source in counter.sources - Source.Chrome) {
                 val verified = source in counter.approved
                 if (verified || counter.today.count(source) > (if (source == Source.Instagram) counter.today.inline else 0)) {
                     Toggle(source.title, "I verified this viewer. Allow interruptions.", source.mark, verified) {
@@ -270,6 +254,7 @@ fun Settings(counter: Counter, onChange: (Counter) -> Unit, onTour: () -> Unit, 
         Gap(24)
         PrivacyNote()
     }
+    if (help) CountingHelp { help = false }
     if (showSources) {
         var chosen by rememberSaveable { mutableStateOf(counter.sources) }
         Sheet("Sources", { showSources = false }) {
@@ -289,6 +274,46 @@ fun Settings(counter: Counter, onChange: (Counter) -> Unit, onTour: () -> Unit, 
         Action("Erase everything", destructive = true) { confirmReset = false; reset() }
         Gap(8)
         Action("Cancel", primary = false) { confirmReset = false }
+    }
+}
+
+@Composable
+private fun BadgeSettings(counter: Counter, onChange: (Counter) -> Unit) {
+    var badge by rememberSaveable(counter.badge) { mutableStateOf(counter.badge) }
+    Section {
+        Box(Modifier.fillMaxWidth().height(144.dp).padding(12.dp).clip(RoundedCornerShape(16.dp))) {
+            Landscape(Modifier.matchParentSize(), 1)
+            val alignment = badge.corner.alignment
+            CounterBadge(counter.today.total, badge, Modifier.align(alignment).padding(8.dp))
+        }
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            Text("Badge position", style = Strong)
+            Gap(8)
+            Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Corner.entries.forEach { corner ->
+                    val chosen = badge.corner == corner
+                    Box(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(12.dp))
+                        .background(if (chosen) Peach.copy(.14f) else Raised)
+                        .selectable(chosen, role = Role.RadioButton) { badge = badge.copy(corner = corner) }
+                        .semantics { contentDescription = corner.name.replace(Regex("(?=[A-Z])"), " ").trim() },
+                        contentAlignment = Alignment.Center) {
+                        val ink = if (chosen) Peach else Subtle
+                        Box(Modifier.size(26.dp, 20.dp).border(1.6.dp, ink, RoundedCornerShape(5.dp)).padding(4.dp)) {
+                            Spacer(Modifier.align(corner.alignment).size(8.dp, 4.dp).background(ink, CircleShape))
+                        }
+                    }
+                }
+            }
+            Gap(18)
+            Text("Text size · ${badge.size} sp", style = Label)
+            Slider(badge.size.toFloat(), { badge = badge.copy(size = it.roundToInt()) }, valueRange = 12f..24f,
+                modifier = Modifier.semantics { contentDescription = "Badge text size" })
+            Text("Opacity · ${badge.opacity}%", style = Label)
+            Slider(badge.opacity.toFloat(), { badge = badge.copy(opacity = it.roundToInt()) }, valueRange = 40f..100f,
+                modifier = Modifier.semantics { contentDescription = "Badge opacity" })
+            if (badge != counter.badge) Action("Save badge") { onChange(counter.copy(badge = badge)) }
+            Gap(12)
+        }
     }
 }
 

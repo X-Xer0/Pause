@@ -9,6 +9,107 @@ class DetectionTest {
     private val b = Observation(Viewer.Reels, 2)
     private val counter = Counter(tracking = true, limits = Limits(Mode.Pause, 0), approved = setOf(Source.Instagram))
 
+    @Test fun showsPendingImmediatelyAndWakesAtTheDeadlineEvenAfterALateEvent() {
+        val d = Dwell()
+        assertFalse(d.sample(b, 30))
+        assertTrue(d.pending)
+        assertFalse(d.sample(b, 1025))
+        assertEquals(1030L, d.nextCheckAt)
+        assertTrue(d.sample(b, 1030))
+        assertFalse(d.pending)
+        assertFalse(d.sample(b, 1200))
+        assertFalse(d.pending)
+        assertFalse(d.sample(a, 1250))
+        assertTrue(d.pending)
+        assertFalse(d.sample(a, 1280, covered = true))
+        assertFalse(d.pending)
+        assertFalse(d.sample(a.copy(key = null), 1390))
+        assertFalse(d.pending)
+    }
+
+    @Test fun firstClipAfterAnAdIsRecheckedWithoutAnotherSwipe() {
+        for (viewer in listOf(Viewer.Reels, Viewer.Shorts)) {
+            val d = Dwell()
+            val first = Observation(viewer, 1)
+            val second = Observation(viewer, 2)
+            val third = Observation(viewer, 3)
+            var count = 0
+            fun sample(item: Observation?, now: Long) {
+                if (d.sample(item, now)) count++
+            }
+            sample(first, 0)
+            sample(first, 1000)
+            sample(second, 1200)
+            sample(second, 2200)
+            assertEquals(2, count)
+            // No further accessibility events. The only reads are those requested by the detector.
+            d.gap(2300, ad = true)
+            var now = 2300L
+            while (now < 8500) {
+                val next = d.nextCheckAt ?: break
+                assertTrue(next > now)
+                now = next
+                when {
+                    now < 6200 -> d.gap(now, ad = true)
+                    now < 6550 -> sample(null, now) // controls still loading
+                    else -> sample(third, now)
+                }
+                assertEquals(if (now < 7550) 2 else 3, count)
+            }
+            assertEquals(3, count)
+            sample(third, 11000)
+            assertEquals(3, count)
+        }
+    }
+
+    @Test fun transientGapsRetryBrieflyAndResetStopsEveryCheck() {
+        val d = Dwell()
+        assertNull(d.nextCheckAt)
+        d.sample(b, 0)
+        d.sample(null, 950)
+        assertFalse(d.pending)
+        assertNotNull(d.nextCheckAt)
+        assertFalse(d.sample(b, 1100))
+        assertFalse(d.sample(b, 2099))
+        assertTrue(d.sample(b, 2100))
+        d.sample(null, 2200)
+        repeat(10) { d.nextCheckAt?.let { d.sample(null, it) } }
+        assertNull(d.nextCheckAt)
+        d.gap(5000, ad = true)
+        d.reset()
+        assertNull(d.nextCheckAt)
+        assertFalse(d.pending)
+    }
+
+    @Test fun adCancelsAnUnfinishedVisitAndNeverTriggersAReplay() {
+        val d = Dwell()
+        d.sample(a, 0)
+        assertTrue(d.sample(a, 1000))
+        d.sample(b, 1100)
+        d.gap(2050, ad = true)
+        assertFalse(d.pending)
+        assertFalse(d.sample(a, 2800))
+        assertFalse(d.pending)
+        assertFalse(d.sample(a, 4000))
+        d.gap(4500, ad = true)
+        assertFalse(d.sample(b, 6000))
+        assertTrue(d.pending)
+        assertFalse(d.sample(b, 6999))
+        assertTrue(d.sample(b, 7000))
+    }
+
+    @Test fun adRecoveryCannotStartOnAnIdleScreenOrPollForever() {
+        val d = Dwell()
+        d.gap(0, ad = true)
+        assertNull(d.nextCheckAt)
+        d.sample(b, 100)
+        d.gap(500, ad = true)
+        assertNotNull(d.nextCheckAt)
+        d.gap(61_000, ad = true)
+        assertNull(d.nextCheckAt)
+        assertFalse(d.pending)
+    }
+
     @Test fun firstClipCountsExactlyOnceAtDwell() {
         val d = Dwell()
         repeat(1000) { assertFalse(d.sample(a, it.toLong())) }
@@ -79,6 +180,19 @@ class DetectionTest {
         assertEquals(Cue.Inline, counter.copy(sources = Source.entries.toSet(), approved = Source.entries.toSet())
             .liveCue(Observation(Viewer.Web, 1), 0, 0, false))
         assertEquals(Cue.Reminder, counter.save(Limits()).liveCue(b, 0, 0, true))
+    }
+
+    @Test fun unavailableCoverKeepsCountingAtZeroGoalDuringQuietHoursAndAtSessionBreaks() {
+        for (limits in listOf(Limits(Mode.Pause, 0), Limits(quiet = true), Limits(breakMinutes = 1))) {
+            val c = counter.save(limits)
+            val dwell = Dwell()
+            val due = limits.breakMinutes > 0
+            assertTrue(c.liveCue(b, 0, 0, due).coversViewer)
+            fun sample(now: Long) = dwell.sample(b, now, c.liveCue(b, now, 0, due, canCover = false).coversViewer)
+            assertFalse(sample(0))
+            assertTrue(sample(1000))
+            assertFalse(sample(2000))
+        }
     }
 
     @Test fun freshInstallIsOptInAndNoDataIsNotZero() {

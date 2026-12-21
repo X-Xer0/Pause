@@ -125,7 +125,11 @@ fun PauseApp(store: PauseStore) = PauseTheme {
                                     tab = Tab.Today
                                 }
                                 Tab.Settings -> Settings(counter, { value -> store.configure { value } },
-                                    { tour = true }, { export.launch("pause-${state.history.date}.csv") }) {
+                                    { tour = true }, {
+                                        runCatching { export.launch("pause-${state.history.date}.csv") }.onFailure {
+                                            Toast.makeText(context, "No document picker available to save the export.", Toast.LENGTH_LONG).show()
+                                        }
+                                    }) {
                                     store.erase()
                                     tab = Tab.Today
                                     tour = true

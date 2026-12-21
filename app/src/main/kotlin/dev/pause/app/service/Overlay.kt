@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.drawable.RippleDrawable
 import android.graphics.PixelFormat
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.view.*
 import android.view.WindowManager.LayoutParams as Params
 import android.widget.*
@@ -12,33 +14,64 @@ import dev.pause.app.*
 
 enum class Choice { Leave, Continue, Stop }
 
+val supportsOverlays get() = Build.VERSION.SDK_INT >= 22
+
 class Overlay(private val context: Context, private val choose: (Choice) -> Unit) {
-    private val manager = context.getSystemService(WindowManager::class.java)
-    private val manrope by lazy { context.resources.getFont(R.font.manrope) }
+    private val manager = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+    private fun TextView.applyWeight(weight: Int) {
+        if (Build.VERSION.SDK_INT >= 26) {
+            typeface = context.resources.getFont(R.font.manrope)
+            fontVariationSettings = "'wght' $weight"
+        } else {
+            typeface = if (weight >= 700) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        }
+    }
     private var view: View? = null
     private data class Display(val text: String, val style: Badge, val cue: Cue)
     private var current: Display? = null
     private fun dp(v: Int) = (v * context.resources.displayMetrics.density).toInt()
 
     fun hide() {
-        view?.let { runCatching { manager.removeViewImmediate(it) } }
+        view?.let { runCatching { manager?.removeViewImmediate(it) } }
         view = null
         current = null
     }
 
-    fun render(counter: Counter, cue: Cue, uncertain: Boolean) {
+    fun render(counter: Counter, cue: Cue, uncertain: Boolean, pending: Boolean = false): Boolean {
+        if (Build.VERSION.SDK_INT < 22 || manager == null) return false
         val label = when {
             uncertain -> "${counter.today.total} · ?"
             cue == Cue.Inline -> "${counter.today.total} · Take a break"
             cue == Cue.Quiet -> "Quiet hours"
             cue == Cue.Reminder -> "Ready for a break?"
             cue == Cue.Pause -> "Daily limit reached"
+            pending -> "${counter.today.total}  +1…"
             else -> counter.today.total.toString()
         }
         val style = counter.badge
         val display = Display(label, style, cue)
-        if (current == display) return
+        if (current == display) return view != null
+        // Keep the window in place as a pending visit becomes a confirmed count.
+        val badge = view as? TextView
+        if (badge != null && !cue.coversViewer && current?.style == style) {
+            badge.text = label
+            current = display
+            return true
+        }
         hide()
+        current = display
+        view = try {
+            show(manager, display, counter.today.total)
+        } catch (_: RuntimeException) {
+            // A device may deny accessibility windows even with the service connected.
+            null
+        }
+        return view != null
+    }
+
+    @androidx.annotation.RequiresApi(22)
+    private fun show(manager: WindowManager, display: Display, total: Int): View {
+        val (label, style, cue) = display
         val cover = cue.coversViewer
         val size = if (cover) Params.MATCH_PARENT else Params.WRAP_CONTENT
         val params = Params(size, size, Params.TYPE_ACCESSIBILITY_OVERLAY,
@@ -59,8 +92,7 @@ class Overlay(private val context: Context, private val choose: (Choice) -> Unit
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 text = label
                 textSize = style.size.toFloat()
-                typeface = manrope
-                fontVariationSettings = "'wght' 720"
+                applyWeight(720)
                 includeFontPadding = false
                 setTextColor(0xfffff8f0.toInt())
                 val sun = context.getDrawable(R.drawable.ic_sun)?.apply {
@@ -77,11 +109,9 @@ class Overlay(private val context: Context, private val choose: (Choice) -> Unit
                     setStroke(dp(1), 0xff333547.toInt())
                 }
             }
-        } else cover(label, counter.today.total, cue == Cue.Reminder)
-        runCatching { manager.addView(content, params) }.onSuccess {
-            view = content
-            current = display
-        }
+        } else cover(label, total, cue == Cue.Reminder)
+        manager.addView(content, params)
+        return content
     }
 
     private fun cover(label: String, total: Int, reminder: Boolean) = ScrollView(context).apply {
@@ -99,8 +129,7 @@ class Overlay(private val context: Context, private val choose: (Choice) -> Unit
             }, dp(68), dp(68))
             addView(TextView(context).apply {
                 text = label
-                typeface = manrope
-                fontVariationSettings = "'wght' 720"
+                applyWeight(720)
                 textSize = 28f
                 gravity = Gravity.CENTER
                 setTextColor(0xfffff8f0.toInt())
@@ -108,8 +137,7 @@ class Overlay(private val context: Context, private val choose: (Choice) -> Unit
             })
             addView(TextView(context).apply {
                 text = context.getString(R.string.interruption_title, total)
-                typeface = manrope
-                fontVariationSettings = "'wght' 500"
+                applyWeight(500)
                 textSize = 16f
                 gravity = Gravity.CENTER
                 setTextColor(0xffc1bfd4.toInt())
@@ -119,8 +147,7 @@ class Overlay(private val context: Context, private val choose: (Choice) -> Unit
                 val primary = choice == Choice.Leave
                 addView(Button(context).apply {
                     text = title
-                    typeface = manrope
-                    fontVariationSettings = "'wght' 720"
+                    applyWeight(720)
                     textSize = 16f
                     isAllCaps = false
                     minHeight = dp(54)
