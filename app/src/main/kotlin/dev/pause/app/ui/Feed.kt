@@ -15,7 +15,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
@@ -85,9 +86,9 @@ fun Feed(demo: Counter, onChange: ((Counter) -> Counter) -> Unit, leave: () -> U
         !viewer.verified -> "No verified short video. Count unchanged."
         cue == Cue.Inline -> "Reminder only. This mixed feed stays open."
         now < demo.graceUntil -> "Extra time · ${(demo.graceUntil - now + 999) / 1000}s left"
-        pending -> "Waiting for one second on this clip…"
-        replay > 0 -> "Replay · No extra visit."
-        clip == 0 -> "This clip is already counted. Swipe to try another."
+        pending -> "Counting after one second…"
+        replay > 0 -> "Replays don’t add a visit."
+        clip == 0 -> "Example feed · This clip is already counted."
         else -> "One new visit counted."
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -97,14 +98,14 @@ fun Feed(demo: Counter, onChange: ((Counter) -> Counter) -> Unit, leave: () -> U
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {
                 Brand()
-                Link("See today", Mark.Back, leave)
+                Link("Back to today", Mark.Back, leave)
             }
             Gap(8)
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Panel)
                 .clickable(role = Role.Button) { choosing = true }.heightIn(min = 54.dp)
                 .padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Symbol(viewer.source.mark, viewer.source.tint)
+                IconTile(viewer.source.mark, viewer.source.tint)
                 Text(viewer.label, Modifier.weight(1f), style = Strong)
                 Symbol(Mark.Down, Subtle, 18)
             }
@@ -172,13 +173,7 @@ fun SampleClip(modifier: Modifier, clip: Int, replay: Int, total: Int?, reducedM
             }, label = "Example video") { frame -> Landscape(Modifier.fillMaxSize(), frame.first) }
         }
         if (total != null) {
-            Row(Modifier.padding(16.dp).clip(CircleShape).background(Night.copy(alpha = .9f))
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                Symbol(Mark.Sun, Peach, 20)
-                Text("$total today", color = Cream, style = Strong)
-            }
+            CounterBadge(total, Badge(), Modifier.padding(16.dp))
         }
         Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
@@ -186,6 +181,19 @@ fun SampleClip(modifier: Modifier, clip: Int, replay: Int, total: Int?, reducedM
             Gap(6)
             Text("Swipe up for the next clip", style = Label)
         }
+    }
+}
+
+@Composable
+fun CounterBadge(total: Int, badge: Badge, modifier: Modifier = Modifier) {
+    Row(modifier.alpha(badge.opacity / 100f).clip(CircleShape).background(Night)
+        .border(1.dp, Hairline, CircleShape).padding(horizontal = 11.dp, vertical = 6.dp)
+        .clearAndSetSemantics {
+            liveRegion = LiveRegionMode.Polite
+            contentDescription = "${total.visits()} today"
+        }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        SunLogo(badge.size + 4)
+        RollingNumber(total, Strong.copy(fontSize = badge.size.sp, lineHeight = (badge.size + 4).sp))
     }
 }
 
@@ -209,9 +217,9 @@ fun Hint(hint: String) {
 @Composable
 private fun Interruption(cue: Cue, demo: Counter, leave: () -> Unit, extend: () -> Unit) {
     val reminder = cue == Cue.Reminder
-    Column(Modifier.fillMaxSize().background(Color(0xDF171117)).verticalScroll(rememberScrollState())
+    Column(Modifier.fillMaxSize().background(Night.copy(alpha = .88f)).verticalScroll(rememberScrollState())
         .padding(20.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Symbol(if (cue == Cue.Quiet) Mark.Moon else Mark.Pause, Peach, 56, 1.5f)
+        if (cue == Cue.Quiet) Symbol(Mark.Moon, Lilac, 56) else SunLogo(64)
         Gap(20)
         Text(when (cue) {
             Cue.Quiet -> "Quiet hours"
@@ -222,10 +230,10 @@ private fun Interruption(cue: Cue, demo: Counter, leave: () -> Unit, extend: () 
         Text(when {
             cue == Cue.Quiet -> "Your quiet hours are active."
             demo.limits.goal == 0 -> "You planned a break from Reels and Shorts today."
-            else -> "${demo.today.total} visits across Reels and Shorts.\nYour daily goal is ${demo.limits.goal}."
+            else -> "${demo.today.total.visits()} across Reels and Shorts.\nYour daily goal is ${demo.limits.goal}."
         }, style = Body, color = Cream, textAlign = TextAlign.Center)
         Gap(32)
-        Action("Leave viewer", onClick = leave)
+        Action("Leave viewer", icon = Mark.Arrow, onClick = leave)
         Gap(12)
         Action(if (reminder) "Keep watching" else "Continue for 2 minutes", primary = false, onClick = extend)
     }

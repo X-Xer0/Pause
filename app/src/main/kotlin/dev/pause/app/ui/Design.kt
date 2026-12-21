@@ -2,7 +2,13 @@
 
 package dev.pause.app.ui
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,30 +32,49 @@ import androidx.compose.ui.unit.sp
 import dev.pause.app.R
 import dev.pause.app.Source
 
-val Night = Color(0xFF111014)
-val Panel = Color(0xFF211F25)
-val Raised = Color(0xFF302C32)
-val Hairline = Color(0xFF37333A)
-val Cream = Color(0xFFFFF7EC)
-val Subtle = Color(0xFFBEB6B9)
-val Peach = Color(0xFFFFB57E)
-val Mint = Color(0xFF93D7C5)
-val Coral = Color(0xFFFF857C)
-val Cocoa = Color(0xFF331B10)
+val Night = Color(0xFF10111B)
+val Panel = Color(0xFF1B1D2C)
+val Raised = Color(0xFF282B3E)
+val Hairline = Color(0xFF333547)
+val Cream = Color(0xFFFFF8F0)
+val Subtle = Color(0xFFB4B6CA)
+val Peach = Color(0xFFFFBD83)
+val Mint = Color(0xFF82DFC8)
+val Coral = Color(0xFFFF8A7A)
+val Lilac = Color(0xFFC0ACFF)
+val Cocoa = Color(0xFF2B1921)
 
 val Source.tint get() = when (this) {
-    Source.Instagram -> Peach
+    Source.Instagram -> Color(0xFFFF96BC)
     Source.Chrome -> Mint
     Source.YouTube -> Coral
+}
+
+val LocalReducedMotion = compositionLocalOf { false }
+
+@Composable
+fun motionDuration(ms: Int) = if (LocalReducedMotion.current) 0 else ms
+
+@Composable
+fun RollingNumber(value: Int, style: TextStyle, color: Color = Cream) {
+    if (LocalReducedMotion.current) {
+        Text(value.toString(), style = style, color = color)
+        return
+    }
+    AnimatedContent(value, transitionSpec = {
+        val sign = if (targetState > initialState) 1 else -1
+        (slideInVertically(tween(220)) { sign * it / 3 } + fadeIn(tween(180))) togetherWith
+            (slideOutVertically(tween(150)) { -sign * it / 3 } + fadeOut(tween(120)))
+    }, label = "Visit count") { Text(it.toString(), style = style, color = color) }
 }
 
 private val Manrope = FontFamily(
     Font(R.font.manrope, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
     Font(R.font.manrope, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(720))),
 )
-val Title = TextStyle(Manrope, FontWeight.Bold, 30, 37, -1f)
+val Title = TextStyle(Manrope, FontWeight.Bold, 32, 39, -1.25f)
 val Heading = TextStyle(Manrope, FontWeight.Bold, 18, 25, -0.4f)
-val Body = TextStyle(Manrope, FontWeight.Medium, 15, 22)
+val Body = TextStyle(Manrope, FontWeight.Medium, 15, 22, -.1f)
 val Strong = Body.copy(fontWeight = FontWeight.Bold)
 val Small = TextStyle(Manrope, FontWeight.Medium, 13, 19)
 val Label = Small.copy(fontWeight = FontWeight.Bold)
@@ -62,6 +87,8 @@ private val colors = darkColorScheme(
     background = Night, surface = Night, onBackground = Cream, onSurface = Cream, onSurfaceVariant = Subtle,
     primary = Peach, onPrimary = Cocoa, secondary = Mint, outline = Subtle, outlineVariant = Hairline,
     surfaceContainer = Panel, surfaceContainerHigh = Raised, primaryContainer = Raised,
+    surfaceVariant = Hairline, onPrimaryContainer = Cream, error = Coral, secondaryContainer = Raised,
+    onSecondaryContainer = Cream, onSecondary = Night, surfaceContainerHighest = Hairline,
 )
 
 @Composable
@@ -77,8 +104,14 @@ fun PauseTheme(content: @Composable () -> Unit) {
 // All icon paths share a 24-unit grid and round terminals.
 enum class Mark(val data: String) {
     Sun("M2 15H22 M6 18.5H18 M10 22H14 M5 13A7 7 0 0 1 19 13 M12 1V3 M3.5 4.2L5 5.7 M20.5 4.2L19 5.7 M1 10L2.4 10.4 M23 10L21.6 10.4 M10.5 10V12.8 M13.5 10V12.8"),
-    Week("M4 20V13 M9.3 20V7 M14.7 20V11 M20 20V3"),
-    Target("M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12 M17 12A5 5 0 1 1 7 12A5 5 0 1 1 17 12 M12 12h.1"),
+    Week("M4 20V13 M9.3 20V5 M14.7 20V10 M20 20V3"),
+    Widget("M3 5Q3 3 5 3H19Q21 3 21 5V10H3Z M3 14H10V21H5Q3 21 3 19Z M17.5 14V21 M14 17.5H21"),
+    Export("M12 3V15 M7 10L12 15L17 10 M3 15V18Q3 21 6 21H18Q21 21 21 18V15"),
+    Trash("M3 6H21 M9 6V3H15V6 M5 6L6 19Q6 21 8 21H16Q18 21 18 19L19 6 M10 10V17 M14 10V17"),
+    Motion("M2 9H6 M1 13H5 M4 17H7 M22 12A7 7 0 1 1 8 12A7 7 0 1 1 22 12"),
+    Bell("M5 10A7 7 0 0 1 19 10V12L21 17H3L5 12Z M10 20Q12 22 14 20"),
+    Close("M5 5L19 19 M19 5L5 19"),
+    Target("M3.3 18A10 10 0 1 1 20.7 18 M12 14L16.5 8 M10 15A2 2 0 1 1 14 15A2 2 0 1 1 10 15 M6 20H18"),
     Settings("M3 7H7 M13 7H21 M3 17H12 M18 17H21 M13 7a3 3 0 1 1-6 0a3 3 0 1 1 6 0 M18 17a3 3 0 1 1-6 0a3 3 0 1 1 6 0"),
     Instagram("M8 3H16Q21 3 21 8V16Q21 21 16 21H8Q3 21 3 16V8Q3 3 8 3Z M16 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0 M17 7h.15"),
     Chrome("M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12 M16 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0M12 8H21 M8.5 14L4 6 M15.5 14L11 22"),
@@ -114,25 +147,38 @@ fun Symbol(mark: Mark, color: Color = Cream, size: Int = 22, weight: Float = 1.8
 }
 
 @Composable
+fun SunLogo(size: Int) {
+    Image(painterResource(R.drawable.ic_sun), null, Modifier.size(size.dp))
+}
+
+@Composable
 fun Brand() {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Symbol(Mark.Sun, Peach, 29, 1.55f)
+        SunLogo(31)
         Text("Pause", style = Title.copy(fontSize = 24.sp, lineHeight = 32.sp))
     }
 }
 
 @Composable
 fun Action(text: String, modifier: Modifier = Modifier, icon: Mark? = null, primary: Boolean = true,
-           enabled: Boolean = true, onClick: () -> Unit) {
+           enabled: Boolean = true, destructive: Boolean = false, onClick: () -> Unit) {
     val ink = when {
         !enabled -> Subtle
         primary -> Cocoa
         else -> Cream
     }
-    val bg = if (primary && enabled) Brush.verticalGradient(listOf(Color(0xFFFFCD99), Peach))
-        else SolidColor(Raised)
-    Row(modifier.fillMaxWidth().heightIn(min = 54.dp).clip(CircleShape).background(bg)
-        .clickable(enabled, role = Role.Button, onClick = onClick).padding(12.dp),
+    val bg = when {
+        !primary || !enabled -> SolidColor(Raised)
+        destructive -> SolidColor(Coral)
+        else -> Brush.horizontalGradient(listOf(Color(0xFFFFCA93), Color(0xFFFFA779)))
+    }
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) .975f else 1f, tween(motionDuration(130)), label = "Press")
+    Row(modifier.fillMaxWidth().heightIn(min = 54.dp).graphicsLayer { scaleX = scale; scaleY = scale }
+        .clip(CircleShape).background(bg)
+        .clickable(interactionSource = interaction, indication = LocalIndication.current,
+            enabled = enabled, role = Role.Button, onClick = onClick).padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically) {
         Text(text, Modifier.weight(1f, fill = false), color = ink, style = Strong, textAlign = TextAlign.Center)
@@ -142,7 +188,7 @@ fun Action(text: String, modifier: Modifier = Modifier, icon: Mark? = null, prim
 
 @Composable
 fun RoundButton(icon: Mark, label: String, enabled: Boolean = true, onClick: () -> Unit) {
-    Box(Modifier.size(48.dp).clip(CircleShape).background(Panel)
+    Box(Modifier.size(48.dp).clip(CircleShape).background(Raised).border(1.dp, Hairline, CircleShape)
         .semantics { contentDescription = label }
         .clickable(enabled, role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
         Symbol(icon, if (enabled) Cream else Subtle.copy(alpha = 0.4f))
@@ -164,17 +210,27 @@ fun Gap(height: Int = 16) = Spacer(Modifier.height(height.dp))
 
 @Composable
 fun Section(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel), content = content)
+    val shape = RoundedCornerShape(24.dp)
+    Column(modifier.fillMaxWidth().clip(shape).background(Panel)
+        .border(1.dp, Cream.copy(alpha = .055f), shape), content = content)
 }
 
 @Composable
-fun Page(title: String, intro: String, content: @Composable ColumnScope.() -> Unit) {
+fun Page(title: String, intro: String, inline: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp)) {
-        Gap(24)
-        Text(title, style = Title)
-        Gap(6)
-        Text(intro, style = Body, color = Subtle)
-        Gap(24)
+        Gap(18)
+        if (inline) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.semantics { heading() }, style = Title)
+                Text(intro, style = Small, color = Subtle)
+            }
+        } else {
+            Text(title, Modifier.semantics { heading() }, style = Title)
+            Gap(6)
+            Text(intro, style = Body, color = Subtle)
+        }
+        Gap(20)
         content()
         Gap(24)
     }

@@ -3,8 +3,8 @@ package dev.pause.app
 import java.io.Serializable
 
 enum class Source(val title: String, val detail: String) {
-    Instagram("Instagram", "Reels in the app and from profiles"),
-    Chrome("Chrome", "Instagram Reels and YouTube Shorts"),
+    Instagram("Instagram", "Reels in the app and on profiles"),
+    Chrome("Chrome", "Direct links to Reels and Shorts"),
     YouTube("YouTube Shorts", "Full-screen Shorts only"),
 }
 
@@ -20,8 +20,8 @@ enum class Viewer(val source: Source, val label: String, val verified: Boolean =
 }
 
 enum class Mode(val title: String, val detail: String) {
-    Count("Count only", "Keep counting without a daily limit."),
-    Remind("Remind me", "Choose whether to keep watching."),
+    Count("Count only", "Track visits without a daily limit."),
+    Remind("Remind me", "Ask if I want to keep watching."),
     Pause("Pause at limit", "Leave or take two more minutes."),
 }
 

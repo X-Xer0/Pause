@@ -1,6 +1,8 @@
 package dev.pause.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -41,23 +43,28 @@ fun Tour(state: Dashboard, exit: () -> Unit, consent: (Set<Source>) -> Unit) {
     BackHandler { back() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val available = maxHeight
-        key(step) {
+        val duration = motionDuration(230)
+        AnimatedContent(step, transitionSpec = {
+            val direction = if (targetState > initialState) 1 else -1
+            (fadeIn(tween(duration)) + slideInHorizontally(tween(duration)) { direction * it / 9 }) togetherWith
+                fadeOut(tween(duration / 2))
+        }, label = "Setup step") { page ->
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = available)
                 .padding(horizontal = 22.dp, vertical = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     repeat(3) { index ->
-                        Box(Modifier.weight(1f).height(4.dp).background(if (index < step) Peach else Raised, CircleShape))
+                        Box(Modifier.weight(1f).height(4.dp).background(if (index < page) Peach else Raised, CircleShape))
                     }
-                    Text("$step of 3", color = Subtle, style = Small)
+                    Text("$page of 3", color = Subtle, style = Small)
                 }
                 Gap(24)
-                when (step) {
+                when (page) {
                     1 -> {
-                        Text("See how far you scroll.", style = Title)
+                        Text("How far did you scroll?", style = Title)
                         Gap(8)
-                        Text("One count across Reels and Shorts. Replays leave it unchanged.", style = Body, color = Subtle)
+                        Text("Count Reels and Shorts together. Watch a clip again and your count stays the same.", style = Body, color = Subtle)
                         Gap(16)
-                        Example(counter.reducedMotion, Modifier.fillMaxWidth().height((available - 400.dp).coerceIn(245.dp, 448.dp)))
+                        Example(counter.reducedMotion, Modifier.fillMaxWidth().height((available - 412.dp).coerceIn(245.dp, 448.dp)))
                     }
                     2 -> {
                         Text("Where do you scroll?", style = Title)
@@ -71,7 +78,7 @@ fun Tour(state: Dashboard, exit: () -> Unit, consent: (Set<Source>) -> Unit) {
                     3 -> {
                         Text("Check the counter", style = Title)
                         Gap(8)
-                        Text("Status · ${state.status}. Open a short video, wait a second, then return here. Look for a change in today’s detected counts.", style = Body, color = Subtle)
+                        Text("${state.status} · Open a short video for a second, then come back to check the count.", style = Body, color = Subtle)
                         Gap(20)
                         Section {
                             for (source in chosen) {
@@ -88,19 +95,19 @@ fun Tour(state: Dashboard, exit: () -> Unit, consent: (Set<Source>) -> Unit) {
                             }
                         }
                         Gap(20)
-                        Text("In Chrome, keep the address bar visible on a Reel or Short. Pause needs a clip link and player controls.", style = Small, color = Subtle)
+                        if (Source.Chrome in chosen) Text("In Chrome, keep the address bar visible on a Reel or Short. Pause needs a clip link and player controls.", style = Small, color = Subtle)
                         Gap(12)
                         Link("Android Accessibility settings") { launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
                     }
                 }
                 Gap(16)
                 Spacer(Modifier.weight(1f))
-                Action(when (step) {
+                Action(when (page) {
                     1 -> "Choose sources"
                     2 -> if (state.connected) "Agree and start counting" else "Agree and open Accessibility"
                     else -> "View today"
-                }, enabled = step == 1 || chosen.isNotEmpty(), icon = Mark.Arrow) {
-                    when (step) {
+                }, enabled = page == 1 || chosen.isNotEmpty(), icon = Mark.Arrow) {
+                    when (page) {
                         1 -> step++
                         2 -> {
                             consent(chosen)
@@ -111,7 +118,7 @@ fun Tour(state: Dashboard, exit: () -> Unit, consent: (Set<Source>) -> Unit) {
                     }
                 }
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Link(if (step == 3 || counter.consent) "Close setup" else "Continue without access", onClick = exit)
+                    Link(if (page == 3 || counter.consent) "Close setup" else "Continue without access", onClick = exit)
                 }
             }
         }
@@ -135,10 +142,10 @@ private fun Example(reducedMotion: Boolean, modifier: Modifier) {
     val next = { replay = 0; clip++; pending = true }
     SampleClip(modifier, clip, replay, total, reducedMotion, next)
     Hint(when {
-        pending -> "Waiting for one second on this clip…"
-        replay != 0 -> "Replay · Count unchanged."
+        pending -> "Counting after one second…"
+        replay != 0 -> "Replays don’t add a visit."
         total > 1 -> "One new visit counted."
-        else -> "Example clips only"
+        else -> "Try it here · Example clips only"
     })
     ClipActions({ replay++ }, next)
 }

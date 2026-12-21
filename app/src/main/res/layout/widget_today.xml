@@ -5,11 +5,11 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_background"
     android:paddingStart="14dp"
-    android:paddingEnd="4dp">
+    android:paddingEnd="12dp">
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginEnd="52dp"
+        android:layout_marginEnd="46dp"
         android:orientation="vertical"
         android:gravity="center_vertical"
         android:paddingVertical="3dp">
@@ -41,10 +41,10 @@
             android:text="@string/widget_empty" />
     </LinearLayout>
     <ImageView
-        android:layout_width="52dp"
+        android:layout_width="46dp"
         android:layout_height="match_parent"
         android:layout_gravity="end"
-        android:scaleType="fitCenter"
+        android:scaleType="fitCenter" android:padding="5dp"
         android:importantForAccessibility="no"
-        android:src="@drawable/ic_launcher_foreground" />
+        android:src="@drawable/ic_sun" />
 </FrameLayout>

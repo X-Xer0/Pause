@@ -1,7 +1,7 @@
 <resources>
     <style name="Theme.Pause" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#111014</item>
-        <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#FFB479</item>
+        <item name="android:windowBackground">#10111B</item>
+        <item name="android:fontFamily">@font/manrope</item>
+        <item name="android:colorAccent">#FFBD83</item>
     </style>
 </resources>

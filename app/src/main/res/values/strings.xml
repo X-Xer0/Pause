@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Pause</string>
     <string name="service_description">Counts settled short videos in apps you select. Accessibility can expose sensitive screen contents. Pause uses temporary markers, shows a badge and can cover verified viewers at limits. Only daily summaries and settings are saved on this device. Turn off here to stop access.</string>
-    <string name="interruption_title">Pause  ·  %1$d today\n%2$s</string>
+    <string name="interruption_title">Today’s count  ·  %1$d</string>
     <string name="widget_today">Today</string>
     <string name="widget_name">Pause · Today</string>
     <string name="widget_empty">–</string>

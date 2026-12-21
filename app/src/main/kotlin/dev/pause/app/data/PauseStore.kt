@@ -28,7 +28,7 @@ data class Dashboard(
         !counter.tracking -> "Paused"
         !connected -> "Disconnected"
         uncertain != null -> "Uncertain"
-        else -> "Listening"
+        else -> "Counting"
     }
 }
 

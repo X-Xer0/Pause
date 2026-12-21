@@ -1,6 +1,8 @@
 package dev.pause.app.service
 
 import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.drawable.RippleDrawable
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.view.*
@@ -12,6 +14,7 @@ enum class Choice { Leave, Continue, Stop }
 
 class Overlay(private val context: Context, private val choose: (Choice) -> Unit) {
     private val manager = context.getSystemService(WindowManager::class.java)
+    private val manrope by lazy { context.resources.getFont(R.font.manrope) }
     private var view: View? = null
     private data class Display(val text: String, val style: Badge, val cue: Cue)
     private var current: Display? = null
@@ -56,17 +59,22 @@ class Overlay(private val context: Context, private val choose: (Choice) -> Unit
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 text = label
                 textSize = style.size.toFloat()
-                setTextColor(0xffffd1a8.toInt())
-                val sun = context.getDrawable(R.drawable.ic_launcher_foreground)?.apply {
-                    val side = dp(style.size + 16)
+                typeface = manrope
+                fontVariationSettings = "'wght' 720"
+                includeFontPadding = false
+                setTextColor(0xfffff8f0.toInt())
+                val sun = context.getDrawable(R.drawable.ic_sun)?.apply {
+                    val side = dp(style.size + 4)
                     setBounds(0, 0, side, side)
                 }
                 setCompoundDrawablesRelative(sun, null, null, null)
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(2), dp(1), dp(12), dp(1))
+                compoundDrawablePadding = dp(7)
+                setPadding(dp(11), dp(6), dp(11), dp(6))
                 background = GradientDrawable().apply {
                     cornerRadius = dp(40).toFloat()
-                    setColor(0xff171318.toInt())
+                    setColor(0xff10111b.toInt())
+                    setStroke(dp(1), 0xff333547.toInt())
                 }
             }
         } else cover(label, counter.today.total, cue == Cue.Reminder)
@@ -79,25 +87,58 @@ class Overlay(private val context: Context, private val choose: (Choice) -> Unit
     private fun cover(label: String, total: Int, reminder: Boolean) = ScrollView(context).apply {
         isFillViewport = true
         isClickable = true
-        setBackgroundColor(0xf5111014.toInt())
+        background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(0xfa32263e.toInt(), 0xfa10111b.toInt(), 0xfa10111b.toInt()))
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(22), dp(20), dp(22), dp(20))
+            addView(ImageView(context).apply {
+                setImageResource(R.drawable.ic_sun)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, dp(68), dp(68))
             addView(TextView(context).apply {
-                text = context.getString(R.string.interruption_title, total, label)
-                textSize = 26f
+                text = label
+                typeface = manrope
+                fontVariationSettings = "'wght' 720"
+                textSize = 28f
                 gravity = Gravity.CENTER
-                setTextColor(0xffffd1a8.toInt())
+                setTextColor(0xfffff8f0.toInt())
+                setPadding(0, dp(24), 0, dp(8))
+            })
+            addView(TextView(context).apply {
+                text = context.getString(R.string.interruption_title, total)
+                typeface = manrope
+                fontVariationSettings = "'wght' 500"
+                textSize = 16f
+                gravity = Gravity.CENTER
+                setTextColor(0xffc1bfd4.toInt())
                 setPadding(0, 0, 0, dp(30))
             })
             fun button(title: String, choice: Choice) {
+                val primary = choice == Choice.Leave
                 addView(Button(context).apply {
                     text = title
+                    typeface = manrope
+                    fontVariationSettings = "'wght' 720"
+                    textSize = 16f
                     isAllCaps = false
+                    minHeight = dp(54)
+                    setTextColor(if (primary) 0xff2b1921.toInt() else 0xfffff8f0.toInt())
+                    backgroundTintList = null
+                    stateListAnimator = null
+                    val shape = GradientDrawable().apply {
+                        cornerRadius = dp(32).toFloat()
+                        setColor(when (choice) {
+                            Choice.Leave -> 0xffffbd83.toInt()
+                            Choice.Continue -> 0xff282b3e.toInt()
+                            Choice.Stop -> 0x00000000
+                        })
+                    }
+                    background = RippleDrawable(ColorStateList.valueOf(0x33ffffff), shape, null)
                     filterTouchesWhenObscured = true
                     setOnClickListener { choose(choice) }
-                }, LinearLayout.LayoutParams(-1, -2))
+                }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
             }
             button("Leave viewer", Choice.Leave)
             button(if (reminder) "Keep watching" else "Continue for 2 minutes", Choice.Continue)

@@ -6,7 +6,10 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -93,42 +96,44 @@ fun PauseApp(store: PauseStore) = PauseTheme {
         feed = false
         tab = Tab.Today
     }
-    Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 540.dp).fillMaxSize()) {
-            when {
-                tour -> Tour(state, exit = {
-                    if (!counter.setup) store.configure { it.copy(setup = true) }
-                    tour = false
-                }) { chosen ->
-                    store.configure { it.copy(setup = true, consent = true, tracking = true, sources = chosen) }
-                }
-                recap -> WeeklyRecap(state.history, counter.reducedMotion) { recap = false }
-                feed -> {
-                    var demo by rememberSaveable { mutableStateOf(Counter(
-                        today = Day(10, 2, 6, 840, 360), tracking = true, sources = Source.entries.toSet(),
-                        limits = Limits(mode = Mode.Pause), reducedMotion = counter.reducedMotion)) }
-                    Feed(demo, { update -> demo = update(demo) }) { feed = false }
-                }
-                else -> {
-                    Box(Modifier.weight(1f)) {
-                        when (tab) {
-                            Tab.Today -> Today(state, { delta ->
-                                store.update { if (delta == null) it.undo() else it.correct(delta) }
-                            }, { feed = true }, { tour = true })
-                            Tab.Week -> Week(state) { recap = true }
-                            Tab.Limits -> LimitsScreen(counter) { value ->
-                                store.configure { it.save(value) }
-                                tab = Tab.Today
-                            }
-                            Tab.Settings -> Settings(counter, { value -> store.configure { value } },
-                                { tour = true }, { export.launch("pause-${state.history.date}.csv") }) {
-                                store.erase()
-                                tab = Tab.Today
-                                tour = true
+    CompositionLocalProvider(LocalReducedMotion provides counter.reducedMotion) {
+        Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+            Column(Modifier.widthIn(max = 540.dp).fillMaxSize()) {
+                when {
+                    tour -> Tour(state, exit = {
+                        if (!counter.setup) store.configure { it.copy(setup = true) }
+                        tour = false
+                    }) { chosen ->
+                        store.configure { it.copy(setup = true, consent = true, tracking = true, sources = chosen) }
+                    }
+                    recap -> WeeklyRecap(state.history, counter.reducedMotion) { recap = false }
+                    feed -> {
+                        var demo by rememberSaveable { mutableStateOf(Counter(
+                            today = Day(10, 2, 6, 840, 360), tracking = true, sources = Source.entries.toSet(),
+                            limits = Limits(mode = Mode.Pause), reducedMotion = counter.reducedMotion)) }
+                        Feed(demo, { update -> demo = update(demo) }) { feed = false }
+                    }
+                    else -> {
+                        Crossfade(tab, Modifier.weight(1f), tween(motionDuration(210)), label = "Tab") { screen ->
+                            when (screen) {
+                                Tab.Today -> Today(state, { delta ->
+                                    store.update { if (delta == null) it.undo() else it.correct(delta) }
+                                }, { feed = true }, { tour = true })
+                                Tab.Week -> Week(state) { recap = true }
+                                Tab.Limits -> LimitsScreen(counter) { value ->
+                                    store.configure { it.save(value) }
+                                    tab = Tab.Today
+                                }
+                                Tab.Settings -> Settings(counter, { value -> store.configure { value } },
+                                    { tour = true }, { export.launch("pause-${state.history.date}.csv") }) {
+                                    store.erase()
+                                    tab = Tab.Today
+                                    tour = true
+                                }
                             }
                         }
+                        Tabs(tab) { tab = it }
                     }
-                    Tabs(tab) { tab = it }
                 }
             }
         }
@@ -137,17 +142,22 @@ fun PauseApp(store: PauseStore) = PauseTheme {
 
 @Composable
 private fun Tabs(tab: Tab, select: (Tab) -> Unit) {
-    HorizontalDivider(color = Panel)
+    HorizontalDivider(color = Hairline, thickness = .5.dp)
     Row(Modifier.fillMaxWidth().selectableGroup()) {
         for (destination in Tab.entries) {
             val current = destination == tab
-            val tint = if (current) Peach else Subtle
+            val spec = motionDuration(190)
+            val tint by animateColorAsState(if (current) Peach else Subtle, tween(spec), label = "Tab ink")
+            val pill by animateColorAsState(if (current) Peach.copy(alpha = .14f) else Peach.copy(alpha = 0f),
+                tween(spec), label = "Tab background")
             Column(Modifier.weight(1f)
                 .selectable(current, role = Role.Tab) { select(destination) }
-                .padding(vertical = 10.dp),
+                .padding(top = 8.dp, bottom = 9.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Symbol(destination.mark, tint, 23)
+                verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Box(Modifier.size(58.dp, 32.dp).background(pill, CircleShape), contentAlignment = Alignment.Center) {
+                    Symbol(destination.mark, tint, 22, if (current) 2.1f else 1.7f)
+                }
                 Text(destination.name, color = tint, style = if (current) Label else Small)
             }
         }

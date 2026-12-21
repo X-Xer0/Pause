@@ -1,7 +1,12 @@
 package dev.pause.app.ui
 
 import android.app.TimePickerDialog
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -43,7 +48,7 @@ fun Stepper(value: Int, unit: String, max: Int, onValue: (Int) -> Unit) {
         RoundButton(Mark.Minus, "Decrease $unit", value > 0) { onValue(value - 1) }
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
             horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(value.toString(), style = Title.copy(fontSize = 50.sp, lineHeight = 60.sp), color = Peach)
+            RollingNumber(value, Title.copy(fontSize = 52.sp, lineHeight = 62.sp), Peach)
             Text(unit, style = Small, color = Subtle)
         }
         RoundButton(Mark.Plus, "Increase $unit", value < max) { onValue(value + 1) }
@@ -54,51 +59,68 @@ fun Stepper(value: Int, unit: String, max: Int, onValue: (Int) -> Unit) {
 fun LimitsScreen(counter: Counter, onSave: (Limits) -> Unit) {
     var draft by rememberSaveable(counter.limits) { mutableStateOf(counter.limits) }
     val quietValid = !draft.quiet || draft.start != draft.end
-    Page("Daily limits", "One goal across Reels and Shorts.") {
-        Stepper(draft.goal, "videos per day", 10000) {
-            draft = draft.copy(goal = it)
+    Page("Daily limits", "One goal for Reels and Shorts combined.") {
+        Section {
+            Column(Modifier.background(Brush.verticalGradient(listOf(Peach.copy(.065f), Panel)))
+                .padding(horizontal = 20.dp, vertical = 16.dp)) {
+                Stepper(draft.goal, "${draft.goal.visitUnit()} per day", 10000) { draft = draft.copy(goal = it) }
+                Slider(value = draft.goal.toFloat(), valueRange = 0f..maxOf(150f, draft.goal.toFloat()), onValueChange = {
+                    draft = draft.copy(goal = it.roundToInt())
+                }, modifier = Modifier.semantics { contentDescription = "Daily goal" })
+                Text(when {
+                    draft.mode == Mode.Count -> "Daily limit off"
+                    draft.goal == 0 -> "Applies as soon as you open the viewer"
+                    draft.goal <= counter.today.total -> "You’ve reached this limit today"
+                    else -> "${draft.goal - counter.today.total} left today"
+                }, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = Label, color = Peach)
+            }
         }
-        Slider(value = draft.goal.toFloat(), valueRange = 0f..maxOf(150f, draft.goal.toFloat()), onValueChange = {
-            draft = draft.copy(goal = it.roundToInt())
-        }, modifier = Modifier.semantics { contentDescription = "Daily goal" })
-        Text(when {
-            draft.mode == Mode.Count -> "Daily limit off"
-            draft.goal == 0 -> "On entry to the viewer"
-            draft.goal <= counter.today.total -> "Already reached today"
-            else -> "${draft.goal - counter.today.total} left today"
-        }, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = Small, color = Subtle)
         Gap(20)
+        Text("When you reach your limit", style = Heading)
+        Gap(12)
         Section(Modifier.selectableGroup()) {
             Mode.entries.forEachIndexed { i, mode ->
                 if (i > 0) HorizontalDivider(color = Hairline)
                 val selected = draft.mode == mode
-                Option(mode.title, mode.detail, Modifier.selectable(selected, role = Role.RadioButton) {
-                    draft = draft.copy(mode = mode)
-                }, listOf(Mark.Week, Mark.Clock, Mark.Pause)[i], selected) {
+                val tint by animateColorAsState(if (selected) Peach.copy(.07f) else Panel,
+                    tween(motionDuration(180)), label = "Limit mode")
+                Option(mode.title, mode.detail, Modifier.background(tint)
+                    .selectable(selected, role = Role.RadioButton) { draft = draft.copy(mode = mode) },
+                    listOf(Mark.Week, Mark.Bell, Mark.Pause)[i], selected) {
                     RadioButton(selected, onClick = null)
                 }
             }
         }
-        Gap(16)
-        Section {
-            Toggle("Quiet hours", "Pause during a local time range.", Mark.Moon, draft.quiet) {
+        Gap(20)
+        Text("Scheduled breaks", style = Heading)
+        Gap(12)
+        Section(Modifier.animateContentSize(tween(motionDuration(220)))) {
+            Toggle("Quiet hours", "Use your phone’s local time.", Mark.Moon, draft.quiet) {
                 draft = draft.copy(quiet = it)
             }
             if (draft.quiet) {
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     TimeField("Start", draft.start) { draft = draft.copy(start = it) }
                     TimeField("End", draft.end) { draft = draft.copy(end = it) }
                 }
+                Gap(16)
+            }
+            HorizontalDivider(color = Hairline)
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    IconTile(Mark.Timer, Lilac)
+                    Text("Session break", Modifier.weight(1f), style = Strong)
+                    Text(if (draft.breakMinutes == 0) "Off" else "${draft.breakMinutes} min", style = Label, color = Peach)
+                }
+                Slider(draft.breakMinutes.toFloat(), { draft = draft.copy(breakMinutes = it.roundToInt()) },
+                    valueRange = 0f..120f, steps = 23, modifier = Modifier.semantics { contentDescription = "Minutes per session" })
             }
         }
-        Gap()
-        Text("Session break · " + if (draft.breakMinutes == 0) "Off" else "${draft.breakMinutes} minutes", style = Strong)
-        Slider(draft.breakMinutes.toFloat(), { draft = draft.copy(breakMinutes = it.roundToInt()) },
-            valueRange = 0f..120f, steps = 23)
-        Text(if (quietValid) "Only native viewers you verify in Settings can be covered. Other viewers get badge reminders."
+        Gap(14)
+        Text(if (quietValid) "Pause can only cover players you verify in Settings. Other players get a badge reminder."
             else "Choose different start and end times.", style = Small, color = if (quietValid) Subtle else Coral)
         Gap()
-        Action("Save limits", enabled = quietValid) { onSave(draft) }
+        Action("Save limits", enabled = quietValid, icon = Mark.Check) { onSave(draft) }
     }
 }
 
@@ -122,9 +144,15 @@ fun Option(title: String, description: String, modifier: Modifier = Modifier, ic
     Row(modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         val source = Source.entries.find { it.mark == icon }
-        Symbol(icon, source?.tint ?: if (active) Peach else Subtle)
+        IconTile(icon, source?.tint ?: when {
+            icon == Mark.Trash -> Coral
+            !active -> Subtle
+            icon == Mark.Moon || icon == Mark.Motion -> Lilac
+            icon == Mark.Widget || icon == Mark.Export -> Mint
+            else -> Peach
+        })
         Column(Modifier.weight(1f)) {
-            Text(title, style = Strong)
+            Text(title, style = Strong, color = if (icon == Mark.Trash) Coral else Cream)
             Text(description, style = Small, color = Subtle)
         }
         trailing()
@@ -151,6 +179,13 @@ fun Sources(chosen: Set<Source>, onChange: (Set<Source>) -> Unit) {
     }
 }
 
+private val Corner.alignment get() = when (this) {
+    Corner.TopLeft -> Alignment.TopStart
+    Corner.TopRight -> Alignment.TopEnd
+    Corner.BottomLeft -> Alignment.BottomStart
+    Corner.BottomRight -> Alignment.BottomEnd
+}
+
 @Composable
 fun Settings(counter: Counter, onChange: (Counter) -> Unit, onTour: () -> Unit, export: () -> Unit, reset: () -> Unit) {
     var showSources by rememberSaveable { mutableStateOf(false) }
@@ -163,26 +198,50 @@ fun Settings(counter: Counter, onChange: (Counter) -> Unit, onTour: () -> Unit, 
             Option("Sources", "${counter.sources.size} of 3 enabled", Modifier.clickable { showSources = true }, Mark.Feed)
             HorizontalDivider(color = Hairline)
             val context = LocalContext.current
-            Option("Add home screen widget", "Show today’s Reels and Shorts count.",
-                Modifier.clickable { TodayWidget.pin(context) }, Mark.Plus)
+            Option("Add home screen widget", "Show today’s count on your launcher.",
+                Modifier.clickable { TodayWidget.pin(context) }, Mark.Widget)
             HorizontalDivider(color = Hairline)
-            Toggle("Reduce motion", "Skip clip and recap transitions.", Mark.Settings, counter.reducedMotion) {
+            Toggle("Reduce motion", "Skip counter and screen transitions.", Mark.Motion, counter.reducedMotion) {
                 onChange(counter.copy(reducedMotion = it))
             }
         }
         Gap(24)
         Text("Counter badge", style = Heading)
         Gap(12)
-        var badge by remember(counter.badge) { mutableStateOf(counter.badge) }
+        var badge by rememberSaveable(counter.badge) { mutableStateOf(counter.badge) }
         Section {
-            Option("Corner", badge.corner.name.replace(Regex("(?=[A-Z])"), " ").trim(),
-                Modifier.clickable { badge = badge.copy(corner = Corner.entries[(badge.corner.ordinal + 1) % 4]) }, Mark.Sun)
+            Box(Modifier.fillMaxWidth().height(144.dp).padding(12.dp).clip(RoundedCornerShape(16.dp))) {
+                Landscape(Modifier.matchParentSize(), 1)
+                val alignment = badge.corner.alignment
+                CounterBadge(counter.today.total, badge, Modifier.align(alignment).padding(8.dp))
+            }
             Column(Modifier.padding(horizontal = 16.dp)) {
-                Text("Text size · ${badge.size} sp", style = Small)
-                Slider(badge.size.toFloat(), { badge = badge.copy(size = it.roundToInt()) }, valueRange = 12f..24f)
-                Text("Opacity · ${badge.opacity}%", style = Small)
-                Slider(badge.opacity.toFloat(), { badge = badge.copy(opacity = it.roundToInt()) }, valueRange = 40f..100f)
+                Text("Badge position", style = Strong)
+                Gap(8)
+                Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Corner.entries.forEach { corner ->
+                        val chosen = badge.corner == corner
+                        Box(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(12.dp))
+                            .background(if (chosen) Peach.copy(.14f) else Raised)
+                            .selectable(chosen, role = Role.RadioButton) { badge = badge.copy(corner = corner) }
+                            .semantics { contentDescription = corner.name.replace(Regex("(?=[A-Z])"), " ").trim() },
+                            contentAlignment = Alignment.Center) {
+                            val ink = if (chosen) Peach else Subtle
+                            Box(Modifier.size(26.dp, 20.dp).border(1.6.dp, ink, RoundedCornerShape(5.dp)).padding(4.dp)) {
+                                Spacer(Modifier.align(corner.alignment).size(8.dp, 4.dp).background(ink, CircleShape))
+                            }
+                        }
+                    }
+                }
+                Gap(18)
+                Text("Text size · ${badge.size} sp", style = Label)
+                Slider(badge.size.toFloat(), { badge = badge.copy(size = it.roundToInt()) }, valueRange = 12f..24f,
+                    modifier = Modifier.semantics { contentDescription = "Badge text size" })
+                Text("Opacity · ${badge.opacity}%", style = Label)
+                Slider(badge.opacity.toFloat(), { badge = badge.copy(opacity = it.roundToInt()) }, valueRange = 40f..100f,
+                    modifier = Modifier.semantics { contentDescription = "Badge opacity" })
                 if (badge != counter.badge) Action("Save badge") { onChange(counter.copy(badge = badge)) }
+                Gap(12)
             }
         }
         Gap(24)
@@ -205,8 +264,8 @@ fun Settings(counter: Counter, onChange: (Counter) -> Unit, onTour: () -> Unit, 
         Text("Privacy", style = Heading)
         Gap(12)
         Section {
-            Option("Export CSV", "Save daily summaries to a location you choose.", Modifier.clickable(onClick = export), Mark.Week)
-            Option("Erase all data", "Clear counts, settings and consent.", Modifier.clickable { confirmReset = true }, Mark.Replay)
+            Option("Export CSV", "Save daily summaries to a location you choose.", Modifier.clickable(onClick = export), Mark.Export)
+            Option("Erase all data", "Clear counts, settings and consent.", Modifier.clickable { confirmReset = true }, Mark.Trash)
         }
         Gap(24)
         PrivacyNote()
@@ -227,7 +286,7 @@ fun Settings(counter: Counter, onChange: (Counter) -> Unit, onTour: () -> Unit, 
     if (confirmReset) Sheet("Erase all data?", { confirmReset = false }) {
         Text("This permanently deletes local history and settings. Exported files are separate. Disable Pause in Accessibility to revoke system access.", color = Subtle, style = Body)
         Gap(24)
-        Action("Erase everything") { confirmReset = false; reset() }
+        Action("Erase everything", destructive = true) { confirmReset = false; reset() }
         Gap(8)
         Action("Cancel", primary = false) { confirmReset = false }
     }
