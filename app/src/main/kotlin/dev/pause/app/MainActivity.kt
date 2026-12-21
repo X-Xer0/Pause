@@ -86,6 +86,7 @@ fun PauseApp(store: PauseStore) = PauseTheme {
     }
     val counter = state.counter
     var tab by rememberSaveable { mutableStateOf(Tab.Today) }
+    var recap by rememberSaveable { mutableStateOf(false) }
     var feed by rememberSaveable { mutableStateOf(false) }
     var tour by rememberSaveable { mutableStateOf(!counter.setup) }
     BackHandler(enabled = feed || tab != Tab.Today) {
@@ -101,6 +102,7 @@ fun PauseApp(store: PauseStore) = PauseTheme {
                 }) { chosen ->
                     store.configure { it.copy(setup = true, consent = true, tracking = true, sources = chosen) }
                 }
+                recap -> WeeklyRecap(state.history, counter.reducedMotion) { recap = false }
                 feed -> {
                     var demo by rememberSaveable { mutableStateOf(Counter(
                         today = Day(10, 2, 6, 840, 360), tracking = true, sources = Source.entries.toSet(),
@@ -113,7 +115,7 @@ fun PauseApp(store: PauseStore) = PauseTheme {
                             Tab.Today -> Today(state, { delta ->
                                 store.update { if (delta == null) it.undo() else it.correct(delta) }
                             }, { feed = true }, { tour = true })
-                            Tab.Week -> Week(state)
+                            Tab.Week -> Week(state) { recap = true }
                             Tab.Limits -> LimitsScreen(counter) { value ->
                                 store.configure { it.save(value) }
                                 tab = Tab.Today

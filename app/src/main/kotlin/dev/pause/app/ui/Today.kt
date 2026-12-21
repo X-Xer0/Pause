@@ -129,7 +129,7 @@ fun Breakdown(day: Day, sources: Set<Source> = Source.entries.toSet()) {
 }
 
 @Composable
-fun Week(state: Dashboard) {
+fun Week(state: Dashboard, openRecap: () -> Unit) {
     val records = state.history.week
     val days = records.map { it?.day }
     val end = state.history.date
@@ -142,6 +142,13 @@ fun Week(state: Dashboard) {
     val max = (days.filterNotNull().maxOfOrNull { it.total } ?: 1).coerceAtLeast(1)
     val date = end.minusDays(6L - selected)
     Page("Last 7 days", "${end.minusDays(6).format(format)} – ${end.format(format)}") {
+        if (days.any { it != null }) {
+            RecapLink(openRecap)
+            Gap(16)
+        } else {
+            Text("Your weekly recap starts with your first recorded day.", style = Body, color = Peach)
+            Gap(16)
+        }
         Section {
             Column(Modifier.padding(16.dp)) {
                 Text("Daily average", style = Small, color = Subtle)

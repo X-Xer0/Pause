@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.pause.app.*
+import dev.pause.app.widget.TodayWidget
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -161,7 +162,11 @@ fun Settings(counter: Counter, onChange: (Counter) -> Unit, onTour: () -> Unit, 
             HorizontalDivider(color = Hairline)
             Option("Sources", "${counter.sources.size} of 3 enabled", Modifier.clickable { showSources = true }, Mark.Feed)
             HorizontalDivider(color = Hairline)
-            Toggle("Reduce motion", "Skip transitions between clips.", Mark.Settings, counter.reducedMotion) {
+            val context = LocalContext.current
+            Option("Add home screen widget", "Show today’s Reels and Shorts count.",
+                Modifier.clickable { TodayWidget.pin(context) }, Mark.Plus)
+            HorizontalDivider(color = Hairline)
+            Toggle("Reduce motion", "Skip clip and recap transitions.", Mark.Settings, counter.reducedMotion) {
                 onChange(counter.copy(reducedMotion = it))
             }
         }

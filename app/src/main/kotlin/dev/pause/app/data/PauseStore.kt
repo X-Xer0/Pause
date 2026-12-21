@@ -3,13 +3,14 @@ package dev.pause.app.data
 import android.app.Application
 import android.os.SystemClock
 import dev.pause.app.*
+import dev.pause.app.widget.TodayWidget
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import java.time.*
 
 class PauseApplication : Application() {
-    val store by lazy { PauseStore(Storage(this)) }
+    val store by lazy { PauseStore(Storage(this)).also { TodayWidget.observe(this, it) } }
 }
 
 data class Dashboard(
@@ -31,7 +32,7 @@ data class Dashboard(
     }
 }
 
-/** One main-thread state owner for both Android entry points, with ordered off-thread writes. */
+/** One main-thread state owner for all Android entry points, with ordered off-thread writes. */
 class PauseStore(private val storage: Storage) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val writes = Channel<suspend () -> Unit>(64)

@@ -88,7 +88,7 @@ fun Tour(state: Dashboard, exit: () -> Unit, consent: (Set<Source>) -> Unit) {
                             }
                         }
                         Gap(20)
-                        Text("Chrome is experimental. Open a direct Reel link with the address visible. A missing marker can prevent a count.", style = Small, color = Subtle)
+                        Text("In Chrome, keep the address bar visible on a Reel or Short. Pause needs a clip link and player controls.", style = Small, color = Subtle)
                         Gap(12)
                         Link("Android Accessibility settings") { launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
                     }

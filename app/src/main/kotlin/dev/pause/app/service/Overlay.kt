@@ -25,12 +25,12 @@ class Overlay(private val context: Context, private val choose: (Choice) -> Unit
 
     fun render(counter: Counter, cue: Cue, uncertain: Boolean) {
         val label = when {
-            uncertain -> "Uncertain"
+            uncertain -> "${counter.today.total} · ?"
             cue == Cue.Inline -> "${counter.today.total} · Take a break"
             cue == Cue.Quiet -> "Quiet hours"
             cue == Cue.Reminder -> "Ready for a break?"
             cue == Cue.Pause -> "Daily limit reached"
-            else -> "${counter.today.total} today"
+            else -> counter.today.total.toString()
         }
         val style = counter.badge
         val display = Display(label, style, cue)
@@ -41,6 +41,7 @@ class Overlay(private val context: Context, private val choose: (Choice) -> Unit
         val params = Params(size, size, Params.TYPE_ACCESSIBILITY_OVERLAY,
             Params.FLAG_NOT_FOCUSABLE or Params.FLAG_SECURE or (if (cover) 0 else Params.FLAG_NOT_TOUCHABLE),
             PixelFormat.TRANSLUCENT)
+        params.title = if (cover) "Pause break" else "Pause counter"
         val content = if (!cover) {
             params.gravity = when (style.corner) {
                 Corner.TopLeft -> Gravity.TOP or Gravity.START
@@ -56,7 +57,13 @@ class Overlay(private val context: Context, private val choose: (Choice) -> Unit
                 text = label
                 textSize = style.size.toFloat()
                 setTextColor(0xffffd1a8.toInt())
-                setPadding(dp(14), dp(7), dp(14), dp(7))
+                val sun = context.getDrawable(R.drawable.ic_launcher_foreground)?.apply {
+                    val side = dp(style.size + 16)
+                    setBounds(0, 0, side, side)
+                }
+                setCompoundDrawablesRelative(sun, null, null, null)
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(2), dp(1), dp(12), dp(1))
                 background = GradientDrawable().apply {
                     cornerRadius = dp(40).toFloat()
                     setColor(0xff171318.toInt())

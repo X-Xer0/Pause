@@ -142,7 +142,7 @@ class PauseService : AccessibilityService() {
         val c = store.state.value.counter
         if (!c.active(item.viewer)) { clear(); return }
         if (item.key == null) store.uncertain(item.viewer.source)
-        else if (store.state.value.uncertain == item.viewer.source) store.uncertain(null)
+        else if (store.state.value.uncertain != null) store.uncertain(null)
         if (lastTick != 0L && !shown.coversViewer) {
             val before = sessionMs / 1000
             sessionMs += (now - lastTick).coerceIn(0, 1500)
@@ -158,7 +158,7 @@ class PauseService : AccessibilityService() {
         val interval = c.limits.breakMinutes * 60_000L
         if (nextBreak == 0L) nextBreak = interval
         val due = interval > 0 && sessionMs >= nextBreak
-        val prior = c.liveCue(item, now, minute, due)
+        val prior = c.liveCue(item, now, minute, due, reading.canCover)
         if (dwell.sample(item, now, prior.coversViewer)) {
             store.update {
                 val day = it.today
@@ -167,7 +167,7 @@ class PauseService : AccessibilityService() {
             }
         }
         val current = store.state.value.counter
-        shown = current.liveCue(item, now, minute, due)
+        shown = current.liveCue(item, now, minute, due, reading.canCover)
         visible = reading
         if (BuildConfig.FIXTURE) android.util.Log.d("PauseFixture",
             "count=${current.today.detected} cue=$shown")

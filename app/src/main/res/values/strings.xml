@@ -2,4 +2,10 @@
     <string name="app_name">Pause</string>
     <string name="service_description">Counts settled short videos in apps you select. Accessibility can expose sensitive screen contents. Pause uses temporary markers, shows a badge and can cover verified viewers at limits. Only daily summaries and settings are saved on this device. Turn off here to stop access.</string>
     <string name="interruption_title">Pause  ·  %1$d today\n%2$s</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_name">Pause · Today</string>
+    <string name="widget_empty">–</string>
+    <string name="widget_description">Today’s combined Reels and Shorts count</string>
+    <string name="widget_readout">Reels and Shorts today, %1$s. Open Pause.</string>
+    <string name="widget_help">Long-press an empty spot on your home screen, choose Widgets, then find Pause.</string>
 </resources>

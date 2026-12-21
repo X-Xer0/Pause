@@ -72,6 +72,7 @@ class DetectionTest {
 
     @Test fun onlyVerifiedNativeFullScreenIsCovered() {
         assertEquals(Cue.Pause, counter.liveCue(b, 0, 0, false))
+        assertEquals(Cue.Inline, counter.liveCue(b, 0, 0, false, canCover = false))
         assertEquals(Cue.Inline, counter.liveCue(a, 0, 0, false))
         assertEquals(Cue.None, counter.liveCue(b.copy(key = null), 0, 0, false))
         assertEquals(Cue.Inline, counter.liveCue(Observation(Viewer.Shorts, 1), 0, 0, false))

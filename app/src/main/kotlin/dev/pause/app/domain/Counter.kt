@@ -4,7 +4,7 @@ import java.io.Serializable
 
 enum class Source(val title: String, val detail: String) {
     Instagram("Instagram", "Reels in the app and from profiles"),
-    Chrome("Instagram in Chrome", "Instagram only · Experimental"),
+    Chrome("Chrome", "Instagram Reels and YouTube Shorts"),
     YouTube("YouTube Shorts", "Full-screen Shorts only"),
 }
 
@@ -13,7 +13,7 @@ enum class Viewer(val source: Source, val label: String, val verified: Boolean =
     Reels(Source.Instagram, "Reels tab"),
     Home(Source.Instagram, "Home feed Reel"),
     Unclear(Source.Instagram, "Unclear feed post", false),
-    Web(Source.Chrome, "Instagram Reel"),
+    Web(Source.Chrome, "Reel or Short in Chrome"),
     Unknown(Source.Chrome, "Unverified tab", false),
     Shorts(Source.YouTube, "Shorts player"),
     Video(Source.YouTube, "Regular video", false),

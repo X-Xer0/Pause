@@ -36,9 +36,14 @@ class Dwell {
 fun reelPath(address: String): String? {
     if (address.length !in 1..512) return null
     val uri = runCatching { URI(if ("://" in address) address else "https://$address") }.getOrNull() ?: return null
-    if (!uri.scheme.equals("https", true) || uri.rawUserInfo != null || uri.port != -1 ||
-        uri.rawAuthority?.lowercase() !in setOf("instagram.com", "www.instagram.com", "m.instagram.com")) return null
-    return Regex("^/reels?/([A-Za-z0-9_-]{3,100})/?$").matchEntire(uri.rawPath)?.groupValues?.get(1)
+    if (!uri.scheme.equals("https", true) || uri.rawUserInfo != null || uri.port != -1) return null
+    return when (uri.rawAuthority?.lowercase()) {
+        "instagram.com", "www.instagram.com", "m.instagram.com" ->
+            Regex("^/reels?/([A-Za-z0-9_-]{3,100})/?$").matchEntire(uri.rawPath)?.groupValues?.get(1)
+        "youtube.com", "www.youtube.com", "m.youtube.com" ->
+            Regex("^/(shorts/[A-Za-z0-9_-]{3,100})/?$").matchEntire(uri.rawPath)?.groupValues?.get(1)
+        else -> null
+    }
 }
 
 data class Signals(
@@ -66,7 +71,8 @@ data class Signals(
     }
 }
 
-fun Counter.liveCue(item: Observation, now: Long, minute: Int, sessionBreak: Boolean): Cue {
+fun Counter.liveCue(item: Observation, now: Long, minute: Int, sessionBreak: Boolean,
+                    canCover: Boolean = true): Cue {
     if (item.key == null || !active(item.viewer) || now < graceUntil) return Cue.None
     val cue = cue(item.viewer, now, minute).let {
         if (it == Cue.None && sessionBreak) Cue.Reminder else it
@@ -75,7 +81,7 @@ fun Counter.liveCue(item: Observation, now: Long, minute: Int, sessionBreak: Boo
     return when {
         cue == Cue.None -> if (limits.mode != Mode.Count && limits.goal > 1 &&
             today.total == limits.goal - 1) Cue.Inline else Cue.None
-        item.viewer == Viewer.Home || item.viewer.source == Source.Chrome ||
+        !canCover || item.viewer == Viewer.Home || item.viewer.source == Source.Chrome ||
             item.viewer.source !in approved -> Cue.Inline
         else -> cue
     }
