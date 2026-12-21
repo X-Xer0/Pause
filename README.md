@@ -1,18 +1,57 @@
-# Pause
+<p align="center">
+  <img src="docs/pause.svg" width="86" alt="">
+</p>
+<h1 align="center">Pause</h1>
+<p align="center">
+  <strong>One daily count for Instagram Reels and YouTube Shorts.</strong><br>
+  See how much you scroll, spot patterns in your week, and choose when to take a break.
+</p>
+<p align="center">
+  <a href="https://github.com/X-Xer0/Pause/releases/download/v0.4.0/Pause-0.4.0.apk"><strong>Download APK</strong></a>
+  &nbsp; · &nbsp; <a href="https://github.com/X-Xer0/Pause/releases/tag/v0.4.0">Release notes &amp; checksum</a>
+  &nbsp; · &nbsp; <a href="#privacy">Privacy</a>
+</p>
+<p align="center">Android 11+ &nbsp; · &nbsp; Experimental v0.4.0 &nbsp; · &nbsp; Offline</p>
 
-An offline Android counter for Instagram Reels and YouTube Shorts. Pause combines detected visits across selected apps, estimates viewing time and offers optional breaks. Everything runs on the phone. No account, analytics, server or internet permission.
+<p align="center">
+  <img src="docs/screenshots/today.png" width="30%" alt="Today showing 18 visits, 12 left, and the count for each app">
+  &nbsp;
+  <img src="docs/screenshots/week.png" width="30%" alt="Seven daily counts with Monday selected and an average of 28 visits">
+  &nbsp;
+  <img src="docs/screenshots/recap.png" width="30%" alt="Weekly recap with a total of 185 visits over a mountain sunset">
+</p>
+<p align="center"><sub>Android 11 emulator screenshots with sample activity.</sub></p>
 
-**Experimental personal build for Android 11 and later.** Accessibility signals vary by app version, language and device. A count means one identifiable clip remained visible for a second. It cannot establish attention or completed playback. See the [device checks](docs/verification.md) for coverage and limitations.
+## Get started
 
-## Install and use
+1. Install the [signed APK](https://github.com/X-Xer0/Pause/releases/tag/v0.4.0). If you have a prototype with a different signature, export any summaries you want to keep before uninstalling it. Uninstalling removes local data.
+2. Try the example clips. **Replay** leaves the count alone. **Next clip** adds a visit after one second. Examples have their own data. Choose **Continue without access** to count manually with **Adjust**.
+3. For automatic counting, choose your sources, review the disclosure, then enable Pause in Android Accessibility. Android may restrict this setting for sideloaded apps. Return to the counter check and compare a few clips against the detected counts.
+4. Start with **Count only**. In **Limits**, set a shared goal, quiet hours, or a session break. A goal of zero in reminder or pause mode applies on entry. Only enable interruptions after [checking the viewer on your phone](docs/verification.md). The switch in **Settings** becomes available after a full-screen detection in that app today.
 
-1. Get the signed APK and checksum from [Releases](https://github.com/X-Xer0/Pause/releases). A prototype installed under the same package with another signature cannot be updated in place. Removing it deletes its local data.
-2. Try the example clips or choose **Continue without access** for manual counting. The example feed has separate data.
-3. Choose sources and review the disclosure. To enable automatic counting, agree in Pause and enable Pause in Android Accessibility. Return to the counter check. Watch one clip at a time and compare with the detected counts. Android may restrict accessibility access for sideloaded apps.
-4. Start with **Count only**. Choose an optional shared goal, quiet hours or session break in **Limits**. A goal of zero in reminder or pause mode applies on entry. Only enable native interruptions in **Settings** after checking that app on the phone. Once Pause detects a full-screen visit that day, the verification switch becomes available.
-5. **Adjust** changes the daily total separately from detections. **Week** shows gaps, partial days and estimated time. A suggestion uses 90% of the median across seven completed days with at least 20 hours of connection per day and the same source selection. Connected time is an estimate of service availability. Accuracy can still vary.
-6. Open **Settings → Add home screen widget** and approve placement in the launcher. Alternatively, long-press an empty spot on the home screen and choose **Widgets → Pause**. The widget displays today’s combined total, including adjustments. Tap it to open Today. Android may delay a midnight refresh while the phone sleeps.
-7. Choose **Week → Play weekly recap** after your first recorded day. Swipe or tap Next through the last seven days including today. The four cards show adjusted visits, estimated time and longest session, detections by source, and a daily chart. A dash indicates missing data. Partial days are included. Both websites share the Chrome category.
+<details>
+<summary><strong>See the example feed, limits, and badge settings</strong></summary>
+
+<p align="center">
+  <img src="docs/screenshots/example.png" width="30%" alt="A swipeable landscape clip in the offline example feed">
+  &nbsp;
+  <img src="docs/screenshots/limits.png" width="30%" alt="Daily goal controls, interruption modes, and quiet hours">
+  &nbsp;
+  <img src="docs/screenshots/settings.png" width="30%" alt="Counting preferences and the live counter badge preview">
+</p>
+
+</details>
+
+## Read your numbers
+
+- **Today** combines visits across selected apps. Adjustments change your total and leave the breakdown intact. Tap **Undo** to reverse the last adjustment.
+- **Week** lets you pick a day to see estimated viewing time, the longest session, and counts by source. A dash means no data. The daily average uses days with at least 20 hours connected and matching sources. A suggested goal uses 90% of the median across seven completed days meeting those conditions.
+- **Play weekly recap** shows the last seven calendar days including today. Partial days count. The total includes adjustments, while the source ranking uses detections. Both websites share the Chrome category.
+- **Settings → Add home screen widget** puts today’s adjusted total on your launcher. You can also use **Widgets → Pause** from the home screen. Tap the widget to open Today. Android may delay a midnight refresh while the phone sleeps.
+
+## What counts as a visit?
+
+Pause counts a clip when it can identify it and it stays visible for a second. It can’t tell whether you watched to the end. Counts and time estimates depend on the app version, language, and phone. Connected time estimates how long the service was available.
 
 | Source | Evidence and limits |
 | --- | --- |
@@ -20,11 +59,11 @@ An offline Android counter for Instagram Reels and YouTube Shorts. Pause combine
 | Native YouTube | Full-screen Shorts player with interaction controls and a title or creator marker. A Shorts tab alone is insufficient. |
 | Instagram and YouTube in Chrome | Separate Chrome opt-in. Requires the visible Chrome address bar on a direct Instagram Reel or YouTube Short, a visible player and controls. Hidden toolbars, installed web apps and private browsing are unsupported. Badge only. |
 
-The small sun badge shows today’s total. A question mark means the current clip has no reliable marker and contributes time only. Clips with identical labels or only the same creator can merge, and changing labels can cause extra counts. A pause covers the viewer and audio may continue. Leave requests one Back action after checking the foreground again. Continue grants two minutes for a pause. Stop counting or turn the service off at any time.
+The sun badge shows today’s total. A question mark means the current clip has no reliable marker and contributes time only. Clips with identical labels or only the same creator can merge, and changing labels can cause extra counts. A pause covers the player. Audio may continue. **Leave viewer** requests one Back action after checking the foreground again. **Continue for 2 minutes** gives you extra time. Stop counting or turn the service off at any time.
 
 ## Privacy
 
-Android Accessibility can expose sensitive text and controls, including other sites in Chrome. Enable it only if comfortable with this access. Pause filters packages, checks browser context before scanning a page and holds item fingerprints in memory. It saves preferences and daily summaries in private app storage. Adding the widget makes the current total visible to the launcher and anyone who can see the home screen. **Export CSV** writes summaries to a document provider you choose, which may sync them elsewhere. **Erase all data** clears local history, preferences and consent. It does not remove your exports or revoke Android's service grant. Disable Pause in system settings to revoke access.
+Pause has no internet permission, accounts, or analytics. Android Accessibility can expose sensitive text and controls, including other sites in Chrome. Enable it only if comfortable with this access. Pause filters packages, checks browser context before scanning a page and holds item fingerprints in memory. It saves preferences and daily summaries in private app storage. Adding the widget makes the current total visible to the launcher and anyone who can see the home screen. **Export CSV** writes summaries to a document provider you choose, which may sync them elsewhere. **Erase all data** clears local history, preferences and consent. It does not remove your exports or revoke Android's service grant. Disable Pause in system settings to revoke access.
 
 See [security boundaries](SECURITY.md) and the [verification checklist](docs/verification.md).
 

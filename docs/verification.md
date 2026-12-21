@@ -28,3 +28,11 @@ A synthetic player should add one visit after settling. Replay must leave the co
 ## Browser regression checks
 
 Keep the Chrome address visible. Open a direct Instagram Reel and swipe through enough clips to preload off-screen entries. Repeat with YouTube Shorts. Verify the badge remains visible on settled clips and that the count only changes after a new clip dwells. Check an unrelated tab and a focused address bar. If YouTube opens picture-in-picture above Chrome, the foreground browser can still count, the small video must not count, and a covering pause must never appear.
+
+## Appearance and motion
+
+1. Start without Accessibility. On the example screen, replay a clip and check the badge stays put. Advance to another clip and check it increments after the dwell. Continue without access and verify the real count remains unchanged.
+2. In **Count only**, check that Today has no progress arc. Set a limit and adjust the count below, at, and above the goal. The arc should stop at the limit. Undo should restore the previous total without changing the source bars.
+3. In **Settings**, check the badge preview at all four corners, both text-size extremes, and low opacity. Save and reopen Settings. Check that the preview matches the next live badge.
+4. With **Reduce motion** enabled, repeat a count adjustment, a tab change, and a recap button press. The number, selected tab, and page should update without sliding or fading.
+5. On a narrow display and with larger text, check that limits, disclosure, and recap content can scroll to the last control. Check both light and dark launcher backgrounds with the adaptive icon and widget.
