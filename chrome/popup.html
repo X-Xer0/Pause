@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pause</title>
+  <link rel="stylesheet" href="popup.css">
+  <script src="core.js" defer></script>
+  <script type="module" src="popup.js"></script>
+</head>
+<body>
+  <main>
+    <section id="today" aria-label="Today">
+      <div class="sunrise">
+        <canvas id="sky" aria-hidden="true"></canvas>
+        <header class="row">
+          <div class="brand"><i data-icon="Logo"></i>Pause</div>
+          <button id="status" data-page="settings"><span id="statusText">Manual</span><i data-icon="Down"></i></button>
+        </header>
+        <div class="count" aria-live="polite">
+          <div id="countLabel">Reels &amp; Shorts</div>
+          <strong id="count">0</strong>
+          <div id="remaining">visits today</div>
+        </div>
+      </div>
+      <div class="inset">
+        <div id="todayStats"></div>
+        <div class="row breakdown">
+          <h2>Reels &amp; Shorts</h2>
+          <button class="link" id="adjust"><i data-icon="Edit"></i>Adjust</button>
+        </div>
+        <div id="todaySources"></div>
+        <div id="correction" class="row" hidden>
+          <span></span>
+          <button class="link" data-adjust="undo"><i data-icon="Replay"></i>Undo</button>
+        </div>
+        <div id="setup">
+          <button class="primary" data-page="settings">Set up counting <i data-icon="Arrow"></i></button>
+          <button class="link" data-open="example"><i data-icon="Play"></i>Try the example feed</button>
+        </div>
+        <div id="active" class="row" hidden>
+          <button class="link" data-page="settings"><i data-icon="Shield"></i>Check sources</button>
+          <button class="link" data-open="example"><i data-icon="Play"></i>Example feed</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="week" class="page" hidden>
+      <header class="row"><h1>Last 7 days</h1><span id="range"></span></header>
+      <button id="playRecap" class="primary" data-open="recap">
+        <i data-icon="Play"></i>Play weekly recap <i data-icon="Logo"></i>
+      </button>
+      <div class="panel chart">
+        <div class="row"><b>Daily average</b><strong id="average"></strong></div>
+        <div id="bars" aria-label="Choose a day"></div>
+        <p id="averageInfo"></p>
+      </div>
+      <div class="row dayTitle"><h2 id="dayTitle"></h2><strong id="dayCount"></strong></div>
+      <div id="dayDetails"></div>
+    </section>
+
+    <section id="limits" class="page" hidden>
+      <h1>Daily limits</h1>
+      <p>One goal for Reels and Shorts combined.</p>
+      <form id="limitForm">
+        <div class="panel goal">
+          <div class="row">
+            <button type="button" class="circle" data-step="-1" aria-label="Decrease goal"><i data-icon="Minus"></i></button>
+            <div><output id="goalValue" for="goal"></output><p>visits per day</p></div>
+            <button type="button" class="circle" data-step="1" aria-label="Increase goal"><i data-icon="Plus"></i></button>
+          </div>
+          <input type="range" id="goal" aria-label="Daily goal" min="0" max="150">
+          <div id="goalNote"></div>
+        </div>
+        <div class="panel options">
+          <label>
+            <i data-icon="Week"></i><span>Count only<small>Track visits without a daily limit.</small></span>
+            <input type="radio" name="mode" id="countOnly" value="count">
+          </label>
+          <label>
+            <i data-icon="Bell"></i><span>Remind me<small>Show a reminder on the badge at my goal.</small></span>
+            <input type="radio" name="mode" id="remind" value="remind">
+          </label>
+        </div>
+        <h2>Scheduled breaks</h2>
+        <div class="panel options">
+          <label>
+            <i data-icon="Moon"></i><span>Quiet hours<small>Use this device’s local time.</small></span>
+            <input type="checkbox" id="quiet" role="switch">
+          </label>
+          <div class="times" hidden>
+            <label>Start <input type="time" id="start" required></label>
+            <label>End <input type="time" id="end" required></label>
+          </div>
+          <div class="session">
+            <label for="breakMinutes"><i data-icon="Timer"></i><span>Session break</span><output id="interval"></output></label>
+            <input type="range" id="breakMinutes" min="0" max="120" step="5">
+          </div>
+        </div>
+        <p id="limitNote"></p>
+        <footer><button class="primary" id="saveLimits">Save limits <i data-icon="Check"></i></button></footer>
+      </form>
+    </section>
+
+    <section id="settings" class="page" hidden>
+      <h1>Settings</h1>
+      <p>Your data stays in this browser unless you export it.</p>
+      <h2>Automatic counting</h2>
+      <p class="disclosure">Choose which sites Pause can access. On direct Reels and Shorts, it checks the address, video and controls. A clip counts after one visible second. Pause saves daily totals and settings, never links or captions.</p>
+      <div class="panel options">
+        <label>
+          <i data-icon="Instagram"></i><span>Instagram Reels<small id="instagramInfo"></small></span>
+          <input type="checkbox" id="instagram" role="switch" aria-label="Instagram Reels">
+        </label>
+        <label>
+          <i data-icon="YouTube"></i><span>YouTube Shorts<small id="youtubeInfo"></small></span>
+          <input type="checkbox" id="youtube" role="switch" aria-label="YouTube Shorts">
+        </label>
+        <label id="countingOption" hidden>
+          <i data-icon="Pause"></i><span>Counting<small>Switch off to pause both sites.</small></span>
+          <input type="checkbox" id="counting" role="switch">
+        </label>
+      </div>
+      <button class="primary" data-page="today" id="returnToday">Continue without access <i data-icon="Arrow"></i></button>
+      <h2>Counter badge</h2>
+      <div class="panel badgeSettings">
+        <div id="preview">
+          <canvas id="previewSky" aria-hidden="true"></canvas>
+          <div class="pill" id="previewPill"><i data-icon="Logo"></i><b></b></div>
+        </div>
+        <label for="corner">Badge position</label>
+        <select id="corner">
+          <option value="top-left">Top left</option><option value="top-right">Top right</option>
+          <option value="bottom-left">Bottom left</option><option value="bottom-right">Bottom right</option>
+        </select>
+        <label for="size">Text size <output id="sizeValue"></output></label>
+        <input type="range" id="size" min="12" max="26">
+        <label for="opacity">Opacity <output id="opacityValue"></output></label>
+        <input type="range" id="opacity" min="30" max="100" step="5">
+      </div>
+      <div class="panel options">
+        <label>
+          <i data-icon="Motion"></i><span>Reduce motion<small>Skip counter and screen transitions.</small></span>
+          <input type="checkbox" id="reduceMotion" role="switch">
+        </label>
+      </div>
+      <h2>Your data</h2>
+      <div class="panel options">
+        <button id="export"><i data-icon="Export"></i>Export CSV</button>
+        <button data-open="erase" class="danger"><i data-icon="Trash"></i>Erase all data</button>
+      </div>
+    </section>
+  </main>
+  <nav aria-label="Pause">
+    <button data-page="today" aria-current="page"><i data-icon="Sun"></i>Today</button>
+    <button data-page="week"><i data-icon="Week"></i>Week</button>
+    <button data-page="limits"><i data-icon="Target"></i>Limits</button>
+    <button data-page="settings"><i data-icon="Settings"></i>Settings</button>
+  </nav>
+  <dialog id="adjustment" aria-labelledby="adjustTitle">
+    <div class="row"><h2 id="adjustTitle">Adjust today’s count</h2>
+      <button class="link" data-close aria-label="Close"><i data-icon="Close"></i></button>
+    </div>
+    <p>Only your total changes. The site counts stay the same.</p>
+    <div class="row stepper">
+      <button class="circle" data-adjust="-1" aria-label="Subtract a visit"><i data-icon="Minus"></i></button>
+      <strong id="adjusted" aria-live="polite"></strong>
+      <button class="circle" data-adjust="1" aria-label="Add a visit"><i data-icon="Plus"></i></button>
+    </div>
+    <div class="row">
+      <span id="delta"></span>
+      <button class="link" data-adjust="undo"><i data-icon="Replay"></i>Undo</button>
+    </div>
+    <button data-close class="primary">Done</button>
+  </dialog>
+  <dialog id="erase" aria-labelledby="eraseTitle">
+    <h2 id="eraseTitle">Erase all data?</h2>
+    <p>This clears your history and settings, stops counting and removes site access. Exported files stay on your device.</p>
+    <div class="row"><button class="secondary" data-close>Cancel</button><button id="confirmErase" class="primary">Erase all data</button></div>
+  </dialog>
+  <dialog id="example" class="story" aria-label="Example feed">
+    <header class="row"><div class="brand"><i data-icon="Logo"></i>Pause</div><button class="link" data-close><i data-icon="Back"></i>Back to Today</button></header>
+    <div id="exampleScene">
+      <canvas id="clipSky" aria-hidden="true"></canvas>
+      <div class="pill"><i data-icon="Logo"></i><b id="exampleCount"></b></div>
+      <div id="exampleNote" aria-live="polite"></div>
+    </div>
+    <p>Example feed · Your real count stays the same.</p>
+    <footer class="row">
+      <button class="secondary" id="replay">Replay <i data-icon="Replay"></i></button>
+      <button class="primary" id="nextClip">Next clip <i data-icon="Up"></i></button>
+    </footer>
+  </dialog>
+  <dialog id="recap" class="story" aria-label="Weekly recap">
+    <header class="row"><b id="recapStep"></b><button class="link" data-close><i data-icon="Close"></i>Close</button></header>
+    <div id="recapScene">
+      <svg id="recapSky" viewBox="0 0 400 180" aria-hidden="true">
+        <g id="recapSun" stroke="#fff8f066" stroke-width="1.3">
+          <circle r="100"/><circle r="91"/><circle r="82"/><circle r="73"/><circle r="66" fill="#fff8f0"/>
+        </g>
+        <path d="M0 180V65L44 48 100 91 150 68 222 103 258 95 310 111 365 64 400 82V180Z"/>
+        <path d="M0 180V72L41 86 79 76 127 105 168 97 240 125 279 121 326 98 350 91 400 63V180Z"/>
+        <path d="M0 180V111L67 105 138 130 196 124 258 149 314 131 400 86V180Z"/>
+        <path d="M0 180V103L88 133 180 145 217 162 289 152 361 136 400 131V180Z"/>
+      </svg>
+      <div class="row"><div class="brand"><i data-icon="Logo"></i>Pause</div><b id="recapDates"></b></div>
+      <div id="recapText" aria-live="polite"></div>
+    </div>
+    <footer class="row">
+      <button class="circle" id="previous" aria-label="Previous"><i data-icon="Back"></i></button>
+      <button class="primary" id="nextCard"></button>
+    </footer>
+  </dialog>
+  <div id="notice" role="status" hidden></div>
+</body>
+</html>

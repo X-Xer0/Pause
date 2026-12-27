@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="Logo" viewBox="0 0 32 32" stroke="none">
+    <path fill="#ffbd83" fill-rule="evenodd" d="M2 17a14 14 0 1 1 28 0q0 1-1 1H3q-1 0-1-1ZM10.5 10a1.8 1.8 0 0 1 3.6 0v4a1.8 1.8 0 0 1-3.6 0ZM17.9 10a1.8 1.8 0 0 1 3.6 0v4a1.8 1.8 0 0 1-3.6 0Z"/>
+    <g stroke-width="3.3" stroke-linecap="round">
+      <path stroke="#ff996d" d="M3 22.2H29"/>
+      <path stroke="#ff7f72" d="M9 27.8H23"/>
+    </g>
+  </symbol>
+  <symbol id="Sun" viewBox="0 0 24 24"><path d="M2 15H22 M6 18.5H18 M10 22H14 M5 13A7 7 0 0 1 19 13 M12 1V3 M3.5 4.2L5 5.7 M20.5 4.2L19 5.7 M1 10L2.4 10.4 M23 10L21.6 10.4 M10.5 10V12.8 M13.5 10V12.8"/></symbol>
+  <symbol id="Week" viewBox="0 0 24 24"><path d="M4 20V13 M9.3 20V5 M14.7 20V10 M20 20V3"/></symbol>
+  <symbol id="Export" viewBox="0 0 24 24"><path d="M12 3V15 M7 10L12 15L17 10 M3 15V18Q3 21 6 21H18Q21 21 21 18V15"/></symbol>
+  <symbol id="Trash" viewBox="0 0 24 24"><path d="M3 6H21 M9 6V3H15V6 M5 6L6 19Q6 21 8 21H16Q18 21 18 19L19 6 M10 10V17 M14 10V17"/></symbol>
+  <symbol id="Motion" viewBox="0 0 24 24"><path d="M2 9H6 M1 13H5 M4 17H7 M22 12A7 7 0 1 1 8 12A7 7 0 1 1 22 12"/></symbol>
+  <symbol id="Bell" viewBox="0 0 24 24"><path d="M5 10A7 7 0 0 1 19 10V12L21 17H3L5 12Z M10 20Q12 22 14 20"/></symbol>
+  <symbol id="Close" viewBox="0 0 24 24"><path d="M5 5L19 19 M19 5L5 19"/></symbol>
+  <symbol id="Target" viewBox="0 0 24 24"><path d="M3.3 18A10 10 0 1 1 20.7 18 M12 14L16.5 8 M10 15A2 2 0 1 1 14 15A2 2 0 1 1 10 15 M6 20H18"/></symbol>
+  <symbol id="Settings" viewBox="0 0 24 24"><path d="M3 7H7 M13 7H21 M3 17H12 M18 17H21 M13 7a3 3 0 1 1-6 0a3 3 0 1 1 6 0 M18 17a3 3 0 1 1-6 0a3 3 0 1 1 6 0"/></symbol>
+  <symbol id="Instagram" viewBox="0 0 24 24"><path d="M8 3H16Q21 3 21 8V16Q21 21 16 21H8Q3 21 3 16V8Q3 3 8 3Z M16 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0 M17 7h.15"/></symbol>
+  <symbol id="YouTube" viewBox="0 0 24 24"><path d="M2.4 8.3Q2.7 5.7 5.5 5.4Q12 4.7 18.5 5.4Q21.3 5.7 21.6 8.3Q22.2 12 21.6 15.7Q21.3 18.3 18.5 18.6Q12 19.3 5.5 18.6Q2.7 18.3 2.4 15.7Q1.8 12 2.4 8.3Z M10 9L15 12L10 15Z"/></symbol>
+  <symbol id="Clock" viewBox="0 0 24 24"><path d="M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12 M12 6V12L16 14.5"/></symbol>
+  <symbol id="Timer" viewBox="0 0 24 24"><path d="M20.5 13.5A8.5 8.5 0 1 1 3.5 13.5A8.5 8.5 0 1 1 20.5 13.5 M10 1.8H14 M12 13.5L15.5 10 M18 7L20 5"/></symbol>
+  <symbol id="Edit" viewBox="0 0 24 24"><path d="M4 16L16.8 3.2Q18.2 1.8 19.7 3.3L20.7 4.3Q22.2 5.8 20.8 7.2L8 20L3 21Z M14.5 5.5L18.5 9.5"/></symbol>
+  <symbol id="Arrow" viewBox="0 0 24 24"><path d="M3 12H21 M14 5L21 12L14 19"/></symbol>
+  <symbol id="Back" viewBox="0 0 24 24"><path d="M21 12H3 M10 5L3 12L10 19"/></symbol>
+  <symbol id="Down" viewBox="0 0 24 24"><path d="M6 9L12 15L18 9"/></symbol>
+  <symbol id="Up" viewBox="0 0 24 24"><path d="M12 21V3 M5 10L12 3L19 10"/></symbol>
+  <symbol id="Replay" viewBox="0 0 24 24"><path d="M4 5V11H10 M4 11A8.5 8.5 0 1 1 5.4 17"/></symbol>
+  <symbol id="Pause" viewBox="0 0 24 24"><path d="M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12 M9.8 8V16 M14.2 8V16"/></symbol>
+  <symbol id="Check" viewBox="0 0 24 24"><path d="M4 12L10 18L20 6"/></symbol>
+  <symbol id="Plus" viewBox="0 0 24 24"><path d="M5 12H19 M12 5V19"/></symbol>
+  <symbol id="Minus" viewBox="0 0 24 24"><path d="M5 12H19"/></symbol>
+  <symbol id="Moon" viewBox="0 0 24 24"><path d="M21 14A10 10 0 0 1 10 3A9.5 9.5 0 1 0 21 14Z"/></symbol>
+  <symbol id="Play" viewBox="0 0 24 24"><path d="M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12 M10 8L16 12L10 16Z"/></symbol>
+  <symbol id="Shield" viewBox="0 0 24 24"><path d="M12 2Q17 5 21 5V11Q21 18 12 22Q3 18 3 11V5Q7 5 12 2Z M8.5 12L11 14.5L16 9"/></symbol>
+</svg>

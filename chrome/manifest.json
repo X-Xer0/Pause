@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Pause",
+  "version": "0.1.0",
+  "minimum_chrome_version": "111",
+  "description": "One daily count for Instagram Reels and YouTube Shorts. See your week and choose when to take a break.",
+  "icons": {
+    "16": "assets/pause-16.png",
+    "32": "assets/pause-32.png",
+    "48": "assets/pause-48.png",
+    "128": "assets/pause-128.png"
+  },
+  "action": {
+    "default_title": "Pause",
+    "default_popup": "popup.html"
+  },
+  "permissions": ["storage", "scripting"],
+  "optional_host_permissions": [
+    "https://instagram.com/*",
+    "https://www.instagram.com/*",
+    "https://m.instagram.com/*",
+    "https://youtube.com/*",
+    "https://www.youtube.com/*",
+    "https://m.youtube.com/*"
+  ],
+  "incognito": "not_allowed",
+  "background": { "service_worker": "background.js" },
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; object-src 'none'; connect-src 'none'"
+  }
+}

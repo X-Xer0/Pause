@@ -8,6 +8,7 @@
 </p>
 <p align="center">
   <a href="https://github.com/X-Xer0/Pause/releases/download/v0.4.2/Pause-0.4.2.apk"><strong>Download v0.4.2 (Android 5.0+)</strong></a>
+  &nbsp; · &nbsp; <a href="#chrome-extension">Chrome extension</a>
   &nbsp; · &nbsp; <a href="https://github.com/X-Xer0/Pause/releases/tag/v0.4.2">Release notes &amp; checksum</a>
   &nbsp; · &nbsp; <a href="#privacy">Privacy</a>
 </p>
@@ -22,7 +23,15 @@
 </p>
 <p align="center"><sub>Android 11 emulator screenshots with sample activity.</sub></p>
 
-## Get started
+## Chrome extension
+
+Try **Pause for desktop Chrome 0.1.0** on Chrome 111 or newer. [Download the project ZIP](https://github.com/X-Xer0/Pause/archive/refs/heads/main.zip) and extract it. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked** and select `Pause-main/chrome/`. This experimental version uses manual updates.
+
+Open Pause from the Extensions menu. Try the example feed or use **Adjust** without granting site access. Choose **Set up counting** to enable Instagram Reels or YouTube Shorts individually. Chrome reminders stay on the badge and leave playback under your control. Your browser keeps its own history, separate from Android.
+
+See the [extension guide](docs/chrome.md) for screenshots, updates, privacy and detection limits.
+
+## Get started on Android
 
 1. Install the [signed v0.4.2 APK](https://github.com/X-Xer0/Pause/releases/download/v0.4.2/Pause-0.4.2.apk). You can update the published v0.4.0 app in place. Debug builds use a separate app ID and keep their own data. If you have a prototype with a different signature, export any summaries you want to keep before uninstalling it. Uninstalling removes local data.
 2. Try the example clips. **Replay** leaves the count alone. **Next clip** adds a visit after one second. Examples have their own data. Choose **Continue without access** to count manually with **Adjust**.

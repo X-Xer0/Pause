@@ -1,6 +1,16 @@
 # Security and privacy boundaries
 
-Pause assumes a personal, unlocked Android profile with a trusted OS. Other apps and web pages are untrusted. Accessibility labels, bounds and IDs are heuristic inputs. They can be absent or misleading. Package names do not attest the publisher. Use trusted builds of the selected apps. Pause is a wellbeing reminder and cannot enforce parental controls or resist a device owner.
+Pause is a wellbeing reminder and cannot enforce parental controls or resist a device owner.
+
+## Chrome extension
+
+- The extension runs in a personal, trusted Chrome profile. It requests optional HTTPS host access separately for Instagram and YouTube. Incognito support is disabled. Selected hosts need a top-level script to notice navigation without a page reload. The viewer checks the route and foreground state before looking at player controls.
+- Treat page markup as untrusted. Sites can change their layouts, supply misleading controls or hide the badge. The badge is visible to people viewing the screen. A site can detect its presence. It accepts no input and does not control playback.
+- The service worker keeps local storage restricted to trusted extension contexts. The popup handles adjustments, settings, export and erasure. The viewer sends aggregate increments, never clip identifiers. The extension makes no network requests. Removing a site stops its future counting. Erasure clears the extension's data and removes its site permissions. Copies of exported files remain outside Pause.
+
+## Android
+
+Pause assumes a personal, unlocked Android profile with a trusted OS. Other apps and web pages are untrusted. Accessibility labels, bounds and IDs are heuristic inputs. They can be absent or misleading. Package names do not attest the publisher. Use trusted builds of the selected apps.
 
 - Only the launcher accepts ordinary external starts. No inbound commands, deep-link actions, network permission, analytics, screenshots, gesture injection or general overlay permission.
 - Android binds the service through [BIND_ACCESSIBILITY_SERVICE](https://developer.android.com/reference/android/accessibilityservice/AccessibilityService). The app also checks local consent, selected packages, foreground state and lock state. Chrome support is optional. It requires an exact supported Instagram or YouTube host and a matching Reel or Shorts path from the visible browser toolbar. Incognito indicators are best effort. Leave Chrome off if browser exposure is unacceptable.
