@@ -1,6 +1,6 @@
 (() => {
-  if (globalThis.pauseRunning || chrome.extension.inIncognitoContext || window !== top) return
-  const { source, clip, Dwell, localDay, reminder } = Pause
+  const { api, source, clip, Dwell, localDay, reminder } = Pause
+  if (globalThis.pauseRunning || api.extension.inIncognitoContext || window !== top) return
   const site = source(location.href)
   if (!site) return
   globalThis.pauseRunning = true
@@ -119,7 +119,7 @@
     const message = { type: 'sample', day, visit, seconds: session - sentSeconds, session }
     sentSeconds = session
     try {
-      const result = await chrome.runtime.sendMessage(message)
+      const result = await api.runtime.sendMessage(message)
       if (stopped || day !== message.day) return
       if (!result || result.stop || result.error) return stop()
       if (result.rejected) {
@@ -142,11 +142,14 @@
   function scan() {
     clearTimeout(timer)
     if (stopped) return
-    if (!chrome.runtime?.id) return stop()
+    if (!api.runtime?.id) return stop()
     const key = clip(location.href)
-    if (!key || document.hidden || !document.hasFocus()) {
+    const focused = !document.hidden && document.hasFocus()
+    if (!key || !focused) {
       gap()
       if (!key) dwell = new Dwell()
+      // Firefox versions without the Navigation API need a path-only recheck.
+      if (focused && !window.navigation) timer = setTimeout(scan, 500)
       return
     }
     timer = setTimeout(scan, 200)
@@ -181,16 +184,16 @@
     clearTimeout(timer)
     host.remove()
     events.abort()
-    if (chrome.runtime?.id) chrome.runtime.onMessage.removeListener(onMessage)
+    if (api.runtime?.id) api.runtime.onMessage.removeListener(onMessage)
     globalThis.pauseRunning = false
   }
-  chrome.runtime.onMessage.addListener(onMessage)
+  api.runtime.onMessage.addListener(onMessage)
   listen(window, 'pagehide', suspend)
   listen(window, 'blur', suspend)
   listen(window, 'focus', scan)
   listen(window, 'pageshow', scan)
   listen(document, 'visibilitychange', scan)
   // SPA entry from a feed must work without inspecting that feed's DOM.
-  listen(window.navigation, 'currententrychange', scan)
+  if (window.navigation) listen(window.navigation, 'currententrychange', scan)
   scan()
 })()

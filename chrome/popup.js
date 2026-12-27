@@ -1,10 +1,24 @@
 import { landscape } from './landscape.js'
 
-const { sites, origins, total, weekEnding, localDay, emptyDay, Dwell } = Pause
+const { api, sites, origins, total, weekEnding, localDay, emptyDay, Dwell } = Pause
 const $ = id => document.getElementById(id)
 const all = selector => document.querySelectorAll(selector)
-const svg = name => `<svg aria-hidden="true"><use href="assets/icons.svg#${name}"/></svg>`
-for (const el of all('[data-icon]')) el.innerHTML = svg(el.dataset.icon)
+
+function element(tag, ...children) {
+  const node = document.createElement(tag)
+  node.append(...children)
+  return node
+}
+
+function svg(name) {
+  const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  const use = document.createElementNS(icon.namespaceURI, 'use')
+  use.setAttribute('href', 'assets/icons.svg#' + name)
+  icon.setAttribute('aria-hidden', 'true')
+  icon.append(use)
+  return icon
+}
+for (const el of all('[data-icon]')) el.append(svg(el.dataset.icon))
 
 let state, current = 'today', selected, noticeTimer
 const today = () => state.days[state.day] ?? emptyDay
@@ -27,7 +41,7 @@ function notify(text) {
 }
 
 async function request(type, payload = {}) {
-  const reply = await chrome.runtime.sendMessage({ type, ...payload })
+  const reply = await api.runtime.sendMessage({ type, ...payload })
   if (!reply || reply.error) throw new Error('Pause could not complete that action.')
   return reply
 }
@@ -64,10 +78,16 @@ function navigate(page) {
 }
 
 function stats(row) {
-  const metric = (name, seconds, title) => `<div class="metric">${svg(name)}
-    <div><b>${duration(seconds)}</b><small>${title}</small></div></div>`
-  return `<div class="panel stats">${metric('Clock', row.seconds, 'Est. viewing')}
-    ${metric('Timer', row.longest, 'Longest session')}</div>`
+  function metric(name, seconds, title) {
+    const label = element('div', element('b', duration(seconds)), element('small', title))
+    const item = element('div', svg(name), label)
+    item.className = 'metric'
+    return item
+  }
+  const panel = element('div', metric('Clock', row.seconds, 'Est. viewing'),
+    metric('Timer', row.longest, 'Longest session'))
+  panel.className = 'panel stats'
+  return panel
 }
 
 function breakdown(row, live = false) {
@@ -75,10 +95,17 @@ function breakdown(row, live = false) {
   return sites.map(site => {
     const [name, icon] = site === 'instagram' ? ['Instagram Reels', 'Instagram'] : ['YouTube Shorts', 'YouTube']
     const off = live && !state.sites.includes(site)
-    return `<div class="row source" data-icon="${icon}">
-      <i>${svg(icon)}</i><div>${name}<progress aria-hidden="true" max="${detected || 1}" value="${row[site]}"></progress></div>
-      ${off ? '<small>Off</small>' : ''}<b>${row[site]}</b></div>`
-  }).join('')
+    const bar = element('progress')
+    bar.setAttribute('aria-hidden', 'true')
+    bar.max = detected || 1
+    bar.value = row[site]
+    const item = element('div', element('i', svg(icon)), element('div', name, bar))
+    item.className = 'row source'
+    item.dataset.icon = icon
+    if (off) item.append(element('small', 'Off'))
+    item.append(element('b', row[site]))
+    return item
+  })
 }
 
 function showToday() {
@@ -97,8 +124,8 @@ function showToday() {
   $('remaining').textContent = !remind ? (count === 1 ? 'visit today' : 'visits today') :
     count >= goal ? 'Daily goal reached' : `${goal - count} of ${goal} left`
   landscape($('sky'), 0, remind ? (goal ? Math.min(count / goal, 1) : 1) : null)
-  $('todayStats').innerHTML = stats(row)
-  $('todaySources').innerHTML = breakdown(row, true)
+  $('todayStats').replaceChildren(stats(row))
+  $('todaySources').replaceChildren(...breakdown(row, true))
   $('setup').hidden = !manual
   $('active').hidden = manual
   $('correction').hidden = !row.correction && row.previous === null
@@ -124,11 +151,13 @@ function showWeek() {
     const button = document.createElement('button')
     button.setAttribute('aria-pressed', date === selected)
     button.setAttribute('aria-label', dateLabel(date) + ', ' + (row ? visits(total(row)) : 'no data'))
-    button.innerHTML = `${row ? total(row) : '–'}<span class="track"></span>${dateLabel(date, { weekday: 'short' })}`
+    const track = element('span')
+    track.className = 'track'
+    button.append(row ? total(row) : '–', track, dateLabel(date, { weekday: 'short' }))
     if (row) {
       const bar = document.createElement('span')
       bar.style.height = total(row) / peak * 100 + '%'
-      button.firstElementChild.append(bar)
+      track.append(bar)
     }
     button.onclick = () => {
       selected = date
@@ -141,9 +170,12 @@ function showWeek() {
   $('dayTitle').textContent = selected === state.day ? 'Today' :
     dateLabel(selected, { weekday: 'long', month: 'short', day: 'numeric' })
   $('dayCount').textContent = row ? visits(total(row)) : ''
-  $('dayDetails').innerHTML = row ? stats(row) + breakdown(row) +
-    (row.correction ? `<p>${correction(row.correction)}</p>` : '') :
-    '<p>No data for this day. It’s left out of the average.</p>'
+  if (row) {
+    $('dayDetails').replaceChildren(stats(row), ...breakdown(row))
+    if (row.correction) $('dayDetails').append(element('p', correction(row.correction)))
+  } else {
+    $('dayDetails').replaceChildren(element('p', 'No data for this day. It’s left out of the average.'))
+  }
 }
 
 function showLimits() {
@@ -216,11 +248,11 @@ for (const site of sites) {
     const permission = { origins: origins(site) }
     try {
       if (input.checked) {
-        if (!await chrome.permissions.request(permission)) notify('Access declined. This site stays off.')
+        if (!await api.permissions.request(permission)) notify('Access declined. This site stays off.')
       } else {
-        await chrome.permissions.remove(permission)
+        await api.permissions.remove(permission)
       }
-    } catch { notify('Couldn’t change site access. Check Chrome’s extension settings.') }
+    } catch { notify('Couldn’t change site access. Check your browser’s extension settings.') }
     await update('sync')
     input.disabled = false
   }
@@ -283,19 +315,20 @@ function recap(index) {
     ['This week', count, count === 1 ? 'visit' : 'visits', `Across ${rows.length} of 7 days, including partial days.`],
     ['Busiest day', peak, peak === 1 ? 'visit' : 'visits', days.map(d => dateLabel(d)).join(', ')],
     ['Estimated viewing', duration(sum('seconds')), 'in total', `Longest session · ${duration(longest)}`],
-    ['Reels & Shorts', sum('instagram') + sum('youtube'), 'detected', `Instagram Reels · ${sum('instagram')}<br>YouTube Shorts · ${sum('youtube')}`]
+    ['Reels & Shorts', sum('instagram') + sum('youtube'), 'detected', `Instagram Reels · ${sum('instagram')}\nYouTube Shorts · ${sum('youtube')}`]
   ]
   const [title, value, unit, note] = cards[index]
   $('recapDates').textContent = $('range').textContent
   $('recapStep').textContent = `Weekly recap · ${index + 1} of ${cards.length}`
-  $('recapText').innerHTML = `<h2>${title}</h2><strong>${value}</strong><h2>${unit}</h2><p>${note}</p>`
+  $('recapText').replaceChildren(element('h2', title), element('strong', value), element('h2', unit), element('p', note))
   $('recapText').querySelector('strong').style.fontSize = String(value).length > 6 ? '44px' : ''
   $('recapScene').style.setProperty('--paper', ['#ffbd83', '#bfaeff', '#82dfc8', '#ff998d'][index])
   $('recapSun').setAttribute('transform', `translate(${[256, 152, 288, 208][index]} 99)`)
   $('previous').disabled = index === 0
   $('previous').onclick = () => recap(index - 1)
   const end = index === cards.length - 1
-  $('nextCard').innerHTML = end ? 'Done' : 'Next ' + svg('Arrow')
+  $('nextCard').textContent = end ? 'Done' : 'Next'
+  if (!end) $('nextCard').append(svg('Arrow'))
   $('nextCard').onclick = () => end ? $('recap').close() : recap(index + 1)
 }
 
@@ -318,7 +351,7 @@ for (const button of all('[data-adjust]')) button.onclick = () => {
 }
 
 await update('sync')
-chrome.storage.onChanged.addListener((changes, area) => {
+api.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && state && changes[state.day] && current !== 'settings') update()
 })
 setInterval(() => {

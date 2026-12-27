@@ -8,8 +8,8 @@
 </p>
 <p align="center">
   <a href="https://github.com/X-Xer0/Pause/releases/download/v0.4.2/Pause-0.4.2.apk"><strong>Download v0.4.2 (Android 5.0+)</strong></a>
-  &nbsp; · &nbsp; <a href="#chrome-extension">Chrome extension</a>
-  &nbsp; · &nbsp; <a href="https://github.com/X-Xer0/Pause/releases/tag/v0.4.2">Release notes &amp; checksum</a>
+  &nbsp; · &nbsp; <a href="https://github.com/X-Xer0/Pause/releases/download/chrome-v0.1.0/Pause-Chrome-0.1.0.zip"><strong>Download Chrome v0.1.0 (ZIP)</strong></a>
+  &nbsp; · &nbsp; <a href="https://github.com/X-Xer0/Pause/releases">Release notes &amp; checksums</a>
   &nbsp; · &nbsp; <a href="#privacy">Privacy</a>
 </p>
 <p align="center">Android 5.0+ &nbsp; · &nbsp; Experimental v0.4.2 &nbsp; · &nbsp; Offline</p>
@@ -25,11 +25,15 @@
 
 ## Chrome extension
 
-Try **Pause for desktop Chrome 0.1.0** on Chrome 111 or newer. [Download the project ZIP](https://github.com/X-Xer0/Pause/archive/refs/heads/main.zip) and extract it. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked** and select `Pause-main/chrome/`. This experimental version uses manual updates.
+[Download Pause for desktop Chrome v0.1.0](https://github.com/X-Xer0/Pause/releases/download/chrome-v0.1.0/Pause-Chrome-0.1.0.zip) and extract the ZIP into a folder you plan to keep. In Chrome 111 or newer, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked** and select the extracted folder containing `manifest.json`. This experimental version uses manual updates.
 
 Open Pause from the Extensions menu. Try the example feed or use **Adjust** without granting site access. Choose **Set up counting** to enable Instagram Reels or YouTube Shorts individually. Chrome reminders stay on the badge and leave playback under your control. Your browser keeps its own history, separate from Android.
 
-See the [extension guide](docs/chrome.md) for screenshots, updates, privacy and detection limits.
+See the [extension guide](docs/chrome.md) for screenshots, updates, privacy and detection limits. [Release notes and checksum](https://github.com/X-Xer0/Pause/releases/tag/chrome-v0.1.0).
+
+## Firefox extension
+
+The desktop Firefox build uses the same local counter and requires Firefox 142 or newer. See the [Firefox guide](docs/firefox.md) for temporary installation and packaging for Mozilla Add-ons.
 
 ## Get started on Android
 

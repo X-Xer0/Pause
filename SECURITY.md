@@ -2,11 +2,11 @@
 
 Pause is a wellbeing reminder and cannot enforce parental controls or resist a device owner.
 
-## Chrome extension
+## Chrome and Firefox extensions
 
-- The extension runs in a personal, trusted Chrome profile. It requests optional HTTPS host access separately for Instagram and YouTube. Incognito support is disabled. Selected hosts need a top-level script to notice navigation without a page reload. The viewer checks the route and foreground state before looking at player controls.
+- The extension runs in a personal, trusted browser profile. It requests optional HTTPS host access separately for Instagram and YouTube. Private browsing support is disabled. Selected hosts need a top-level script to notice navigation without a page reload. The viewer checks the route and foreground state before looking at player controls.
 - Treat page markup as untrusted. Sites can change their layouts, supply misleading controls or hide the badge. The badge is visible to people viewing the screen. A site can detect its presence. It accepts no input and does not control playback.
-- The service worker keeps local storage restricted to trusted extension contexts. The popup handles adjustments, settings, export and erasure. The viewer sends aggregate increments, never clip identifiers. The extension makes no network requests. Removing a site stops its future counting. Erasure clears the extension's data and removes its site permissions. Copies of exported files remain outside Pause.
+- The background script manages browser-local extension storage and restricts it to trusted contexts where the browser supports that setting. The popup handles adjustments, settings, export and erasure. The viewer sends aggregate increments, never clip identifiers. The extension makes no network requests. Removing a site stops its future counting. Erasure clears the extension's data and removes its site permissions. Copies of exported files remain outside Pause.
 
 ## Android
 

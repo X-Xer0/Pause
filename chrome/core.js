@@ -1,5 +1,7 @@
-// Shared by the isolated viewer script, popup and classic MV3 service worker.
+// Shared by the isolated viewer script, popup and background scripts.
 globalThis.Pause = (() => {
+  // Firefox exposes promise-based extension APIs under browser.
+  const api = globalThis.browser ?? globalThis.chrome
   const sites = ['instagram', 'youtube']
   const origins = site => ['', 'www.', 'm.'].map(prefix => `https://${prefix}${site}.com/*`)
 
@@ -89,5 +91,5 @@ globalThis.Pause = (() => {
     return lines.join('\r\n') + '\r\n'
   }
 
-  return { sites, origins, source, clip, Dwell, localDay, weekEnding, defaults, emptyDay, total, adjust, reminder, csv }
+  return { api, sites, origins, source, clip, Dwell, localDay, weekEnding, defaults, emptyDay, total, adjust, reminder, csv }
 })()

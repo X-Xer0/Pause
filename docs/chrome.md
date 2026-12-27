@@ -11,7 +11,7 @@ Pause counts Instagram Reels and YouTube Shorts together. Use the toolbar popup 
 
 ## Install
 
-1. Use desktop Chrome 111 or newer. [Download the project ZIP](https://github.com/X-Xer0/Pause/archive/refs/heads/main.zip) and extract it into a folder you plan to keep. The extension is in `Pause-main/chrome/`. If you already have this repository, use [chrome/](../chrome) directly.
+1. Use desktop Chrome 111 or newer. [Download the extension ZIP](https://github.com/X-Xer0/Pause/releases/download/chrome-v0.1.0/Pause-Chrome-0.1.0.zip) and extract it into a folder you plan to keep. The [release page](https://github.com/X-Xer0/Pause/releases/tag/chrome-v0.1.0) includes the SHA-256 checksum. If you are developing from the repository, use [chrome/](../chrome) directly.
 2. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked** and select the folder containing `manifest.json`.
 3. Open **Extensions → Pause**. Pin it for quick access. **Try the example feed** demonstrates the pending second and replay rule without writing to your real count.
 4. To count manually, use **Adjust**. To count automatically, choose **Set up counting** and enable either site. Review Chrome’s permission prompt for each one. A declined request leaves that site off.
